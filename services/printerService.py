@@ -29,13 +29,12 @@ _COMANDO_CORTE = b"\x1d\x56\x00"
 # mesmo com o texto certo sendo enviado.
 _COMANDO_CODEPAGE_CP850 = b"\x1b\x74\x02"
 
+_PADRAO_LINHA_ENDERECO_QR = re.compile(
+    re.escape(estilo.MARCA_ENDERECO_QR.encode("ascii")) + rb"[^\n]*\n?"
+)
 # O marcador de tamanho em pixels, do lado de cá já em bytes — é assim que ele
 # chega, e converter o conteúdo inteiro pra texto só pra limpá-lo seria trocar
 # uma substituição por duas conversões de codepage.
-# A linha interna do endereço do QR (ver comandaEstiloService.MARCA_ENDERECO_QR),
-# inteira e com a quebra: depois de virar QR, ela não vai ao papel em nenhum dos
-# dois caminhos.
-_PADRAO_LINHA_ENDERECO_QR = re.compile(re.escape(estilo.MARCA_ENDERECO_QR.encode("ascii")) + rb"[^\n]*\n?")
 _PADRAO_MARCA_TAMANHO = re.compile(
     re.escape(estilo.MARCA_TAMANHO_PX.encode("ascii")) + rb"\d{3}"
 )
@@ -63,26 +62,40 @@ class PrinterService:
         Se `nome_impressora` não foi informado, usa a impressora padrão do
         sistema (`padrao=True`), se houver alguma instalada.
         """
-        impressoras = (coletar_informacoes_impressoras(max_idade=0) if forcar else coletar_informacoes_impressoras())
+        impressoras = (
+            coletar_informacoes_impressoras(max_idade=0)
+            if forcar
+            else coletar_informacoes_impressoras()
+        )
 
         if self.nome_impressora:
             for impressora in impressoras:
                 if impressora.nome == self.nome_impressora:
-                    print(f"[PrinterService] Impressora configurada '{self.nome_impressora}' localizada (porta: {impressora.porta}, status: {impressora.status}).")
+                    print(
+                        f"[PrinterService] Impressora configurada '{self.nome_impressora}' localizada (porta: {impressora.porta}, status: {impressora.status})."
+                    )
                     return impressora
-            print(f"[PrinterService] Impressora configurada '{self.nome_impressora}' NÃO está entre as instaladas: {[i.nome for i in impressoras]}")
+            print(
+                f"[PrinterService] Impressora configurada '{self.nome_impressora}' NÃO está entre as instaladas: {[i.nome for i in impressoras]}"
+            )
             return None
 
         for impressora in impressoras:
             if impressora.padrao:
-                print(f"[PrinterService] Nenhuma impressora configurada — usando a padrão do sistema: '{impressora.nome}'.")
+                print(
+                    f"[PrinterService] Nenhuma impressora configurada — usando a padrão do sistema: '{impressora.nome}'."
+                )
                 return impressora
 
         if impressoras:
-            print(f"[PrinterService] Nenhuma impressora configurada nem padrão — usando a primeira encontrada: '{impressoras[0].nome}'.")
+            print(
+                f"[PrinterService] Nenhuma impressora configurada nem padrão — usando a primeira encontrada: '{impressoras[0].nome}'."
+            )
             return impressoras[0]
 
-        print("[PrinterService] Nenhuma impressora instalada foi encontrada no sistema.")
+        print(
+            "[PrinterService] Nenhuma impressora instalada foi encontrada no sistema."
+        )
         return None
 
     def _preparar_conteudo(self, conteudo: bytes) -> bytes:
@@ -100,18 +113,11 @@ class PrinterService:
         só o que segue pro cabeçote muda.
 
         O comando de codepage não acompanha a imagem: ele diz à impressora como
-        interpretar bytes de TEXTO, e num raster não há nenhum.
-
-        Comanda com endereço (Entrega) ganha, no fim, o QR code que abre o
-        endereço no Google Maps (ver comandaImagemService.qr_endereco_em_raster)
-        — nos dois caminhos, e sempre como imagem."""
+        interpretar bytes de TEXTO, e num raster não há nenhum."""
         familia = estilo.fonte_impressao()
-        qr_endereco = comandaImagemService.qr_endereco_em_raster(conteudo, familia)
-        # O QR já leu o endereço completo: a linha interna sai antes do desenho
-        # e do texto.
         conteudo = _PADRAO_LINHA_ENDERECO_QR.sub(b"", conteudo)
         if not familia:
-            return self._em_texto(conteudo) + qr_endereco
+            return self._em_texto(conteudo)
 
         raster = comandaImagemService.para_raster(conteudo, familia)
         if raster is None:
@@ -120,11 +126,15 @@ class PrinterService:
             # estilo é sincronizado pela malha, as fontes instaladas não).
             # Cupom na fonte errada é contratempo; cupom que não sai é pedido
             # perdido.
-            print(f"[PrinterService] Não foi possível desenhar a comanda em '{familia}' — imprimindo em texto.")
-            return self._em_texto(conteudo) + qr_endereco
+            print(
+                f"[PrinterService] Não foi possível desenhar a comanda em '{familia}' — imprimindo em texto."
+            )
+            return self._em_texto(conteudo)
 
-        print(f"[PrinterService] Comanda desenhada em '{familia}': {len(conteudo)} bytes de texto viraram {len(raster)} bytes de imagem.")
-        return raster + qr_endereco
+        print(
+            f"[PrinterService] Comanda desenhada em '{familia}': {len(conteudo)} bytes de texto viraram {len(raster)} bytes de imagem."
+        )
+        return raster
 
     def _em_texto(self, conteudo: bytes) -> bytes:
         """O caminho de texto, com uma exceção: o título da modalidade sai como
@@ -171,15 +181,25 @@ class PrinterService:
         impressora = self.localizar_impressora()
         if impressora is None:
             if self.nome_impressora:
-                raise RuntimeError(f"Impressora '{self.nome_impressora}' não encontrada.")
-            raise RuntimeError("Nenhuma impressora instalada foi encontrada no sistema.")
+                raise RuntimeError(
+                    f"Impressora '{self.nome_impressora}' não encontrada."
+                )
+            raise RuntimeError(
+                "Nenhuma impressora instalada foi encontrada no sistema."
+            )
 
-        print(f"[PrinterService] Repassando pedido para '{impressora.nome}' (tipo de porta: {impressora.tipo_porta}, porta: {impressora.porta}).")
+        print(
+            f"[PrinterService] Repassando pedido para '{impressora.nome}' (tipo de porta: {impressora.tipo_porta}, porta: {impressora.porta})."
+        )
 
         conteudo = self._preparar_conteudo(conteudo)
 
         if eh_bematech_mp4200th(impressora):
-            print(f"[PrinterService] '{impressora.nome}' identificada como Bematech MP-4200 TH — anexando espaçamento e corte automático do papel.")
-            conteudo = conteudo + (b"\n" * estilo.linhas_espacamento_corte()) + _COMANDO_CORTE
+            print(
+                f"[PrinterService] '{impressora.nome}' identificada como Bematech MP-4200 TH — anexando espaçamento e corte automático do papel."
+            )
+            conteudo = (
+                conteudo + (b"\n" * estilo.linhas_espacamento_corte()) + _COMANDO_CORTE
+            )
 
         enviar_para_impressora(impressora.nome, conteudo)
