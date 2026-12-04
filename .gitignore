@@ -72,3 +72,7 @@ cloned_repositories
 dist-runtime/
 dist-release/
 dist-instalacao/
+
+# Endereço e token do ppgs_server (pedidos do site) — segredo, nunca versionar
+Config/servidor_web.json
+pedidos_web/

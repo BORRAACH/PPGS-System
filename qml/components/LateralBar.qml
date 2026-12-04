@@ -100,6 +100,13 @@ Rectangle {
                 }
 
                 ListElement {
+                    icone: "fa6s.cloud-arrow-down"
+                    textoTooltip: "Pedidos do site"
+                    pagina: "../pages/pedidosweb/PedidosWeb.qml"
+                    nomeTela: "telaPedidosWeb"
+                }
+
+                ListElement {
                     icone: "fa6s.map-location-dot"
                     textoTooltip: "Mapa"
                     pagina: "../pages/mapa/Maps.qml"

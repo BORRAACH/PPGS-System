@@ -77,7 +77,7 @@ def _corpo(resposta):
     return corpo
 
 
-def obter_json(url, parametros=None, formulario=None, timeout=10):
+def obter_json(url, parametros=None, formulario=None, timeout=10, cabecalhos=None, corpo_json=None):
     """O JSON decodificado da resposta.
 
     `parametros` vai na query string — dict ou lista de pares, e a lista é o
@@ -85,11 +85,19 @@ def obter_json(url, parametros=None, formulario=None, timeout=10):
     dado, vira o corpo de um POST. `timeout` vale para cada espera de rede
     (conectar, cada leitura), e não para a requisição inteira.
 
+    `cabecalhos` acrescenta cabeçalhos à requisição (o token Bearer do
+    ppgs_server) e `corpo_json`, quando dado, vira o corpo de um POST em JSON.
+
     Levanta ErroRequisicao em qualquer falha."""
     if parametros:
         url = f"{url}?{urllib.parse.urlencode(parametros)}"
-    corpo = urllib.parse.urlencode(formulario).encode("utf-8") if formulario is not None else None
-    requisicao = urllib.request.Request(url, data=corpo, headers={"User-Agent": USER_AGENT})
+    headers = {"User-Agent": USER_AGENT, **(cabecalhos or {})}
+    if corpo_json is not None:
+        corpo = json.dumps(corpo_json).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    else:
+        corpo = urllib.parse.urlencode(formulario).encode("utf-8") if formulario is not None else None
+    requisicao = urllib.request.Request(url, data=corpo, headers=headers)
     try:
         with _abridor.open(requisicao, timeout=timeout) as resposta:
             return json.loads(_corpo(resposta))

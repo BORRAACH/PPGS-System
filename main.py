@@ -62,6 +62,7 @@ try:
     from controllers.rotasController import RotasController
     from controllers.validacaoEnderecoController import ValidacaoEnderecoController
     from services.rede import rede
+    from services.pedidosWebService import pedidos_web
     from services import limpezaServidorAntigo
     from services.printer import invalidar_cache as invalidar_cache_impressoras
     from services.sugestoesEndereco import sugestoes_endereco
@@ -299,6 +300,8 @@ if __name__ == "__main__":
     rede.pedidoRecebido.connect(consultaController.aplicarPedidoRemoto)
     rede.pedidoRemovidoRemoto.connect(consultaController.removerPedidoRemoto)
     engine.rootContext().setContextProperty("redeController", rede)
+    # Pedidos feitos no site, buscados do ppgs_server (ver services/pedidosWebService.py).
+    engine.rootContext().setContextProperty("pedidosWebController", pedidos_web)
     engine.rootContext().setContextProperty("statusController", status)
     # Sugestões de rua/bairro da Entrega, direto do Photon e do índice de ruas
     # replicado pela malha (ver services/sugestoesEndereco.py).
@@ -347,6 +350,9 @@ if __name__ == "__main__":
     # QFontDatabase + qtawesome que a janela não precisa para aparecer.
     QTimer.singleShot(0, comandaImagemService.aquecer_familias)
     QTimer.singleShot(0, _iniciar_rede)
+    # Sem Config/servidor_web.json (ou PPGS_WEB_*) isto não faz nada.
+    QTimer.singleShot(0, pedidos_web.iniciar)
+    app.aboutToQuit.connect(pedidos_web.encerrar)
     # Sem localização da pizzaria conhecida, a máquina que a define a detecta
     # pela internet — uma chamada só, e nunca por cima de uma já definida.
     QTimer.singleShot(0, sugestoes_endereco.garantirLocalizacao)

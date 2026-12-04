@@ -33,7 +33,11 @@ INTERVALO_ESPERAR_JANELA = 0.2
 # Diretórios que nunca devem disparar reinício: ambiente virtual, controle de
 # versão, cache de bytecode e a pasta de comandas salvas em tempo de execução
 # (senão toda impressão de pedido reiniciaria o app).
-IGNORAR_DIRS = {".venv", ".git", "__pycache__", "pedidos", ".claude"}
+IGNORAR_DIRS = {".venv", ".git", "__pycache__", "pedidos", ".claude",
+                # Pedidos vindos do site (services/pedidosWebService.py): um .json
+                # por pedido, criado ao chegar e movido de subpasta ao tratar.
+                # Não é código — reiniciar o app a cada pedido derrubaria a tela.
+                "pedidos_web"}
 # Só observa extensões relevantes ao código/recursos do app.
 EXTENSOES_OBSERVADAS = {".py", ".qml", ".json", ".qmldir"}
 # Arquivos de estado/preferência gerados pelo próprio app em tempo de
