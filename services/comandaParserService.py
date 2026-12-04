@@ -154,12 +154,12 @@ _PADRAO_STATUS_PAGAMENTO = re.compile(r"^Status:[ \t]*(.*)$", re.MULTILINE)
 # (ex: "Valor do pedido: R$ 45,00 [PG]") em vez de uma linha "Status:"
 # própria como o entregaController — precisa de um padrão à parte para
 # reconstruir.
-_PADRAO_STATUS_PAGAMENTO_INLINE = re.compile(r"^Valor do pedido:.*\[(NP|PG)\][ \t]*$", re.MULTILINE)
+_PADRAO_STATUS_PAGAMENTO_INLINE = re.compile(r"^(?:Valor do pedido|Valor a cobrar):.*\[(NP|PG)\][ \t]*$", re.MULTILINE)
 # Valor total do pedido (Balcão/Entrega/Mesa sempre imprimem essa linha, com
 # ou sem o status colado no fim — ver acima). Não-guloso antes de "R$" pra
 # pular por cima de qualquer código ESC/POS de estilo que o campo tenha
 # (negrito/sublinhado/etc. configurados em Configurações > Estilo).
-_PADRAO_VALOR_TOTAL = re.compile(r"^Valor do pedido:.*?R\$\s*([\d.,]+)", re.MULTILINE)
+_PADRAO_VALOR_TOTAL = re.compile(r"^(?:Valor do pedido|Valor a cobrar):.*?R\$\s*([\d.,]+)", re.MULTILINE)
 
 # Os três tipos de comanda embutem a data (AAAAMMDD) no próprio nome do
 # arquivo: "pedido_AAAAMMDD_HHMMSS_hash.txt" (Balcão), "entrega_..." e

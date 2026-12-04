@@ -78,14 +78,14 @@ class EntregaController(QObject):
         cidade = str(dados.get("cidade", "") or "").strip()
         uf = str(dados.get("uf", "") or "").strip()
         observacaoGeral = dados.get("observacaoGeral", "")
-        itens = combosService.com_desconto(dados.get("itens", []), dados.get("comboEscolhido", ""))
+        itens, desconto_combo, _ = combosService.desconto_combo(dados.get("itens", []), dados.get("comboEscolhido", ""))
         forma_pagamento = dados.get("formaPagamento", "")
         troco = dados.get("troco", "")
         status_pagamento = dados.get("statusPagamento", "NP")
         taxa_entrega = dados.get("taxaEntrega", "")
 
         grupos = texto.montar_grupos(itens)
-        valor_total = sum(texto.valor_para_float(item.get("valor", "")) for item in itens) + texto.valor_para_float(taxa_entrega)
+        valor_total = sum(texto.valor_para_float(item.get("valor", "")) for item in itens) - desconto_combo + texto.valor_para_float(taxa_entrega)
 
         agora = datetime.now()
         # Sufixo aleatório curto: com várias máquinas gravando pedidos ao
@@ -105,6 +105,8 @@ class EntregaController(QObject):
 
         dinheiro_com_troco = forma_pagamento == "Dinheiro" and troco
         valor_total_formatado = f"R$ {valor_total:.2f}".replace(".", ",")
+        desconto_formatado = f"R$ {desconto_combo:.2f}".replace(".", ",")
+        rotulo_total = "Valor a cobrar" if desconto_combo else "Valor do pedido"
         troco_a_dar_formatado = ""
         if dinheiro_com_troco:
             troco_a_dar_formatado = f"R$ {(texto.valor_para_float(troco) - valor_total):.2f}".replace(".", ",")
@@ -133,7 +135,7 @@ class EntregaController(QObject):
             "troco_para": [f"Troco para: {estilo.formatar_campo(troco, 'troco_para')}"] if dinheiro_com_troco else None,
             "status": [f"Status: {estilo.formatar_campo(status_pagamento, 'status')}"],
             "taxa_entrega": [f"Taxa de entrega: {estilo.formatar_campo(taxa_entrega, 'taxa_entrega')}"] if taxa_entrega else None,
-            "valor_total": [f"Valor do pedido: {estilo.formatar_campo(valor_total_formatado, 'valor_total')}"],
+            "valor_total": ([f"Desconto de combo: {estilo.formatar_campo(desconto_formatado, 'valor_total')}"] if desconto_combo else []) + (["-" * texto.COLUNAS_PAPEL] if desconto_combo else []) + [f"{rotulo_total}: {estilo.formatar_campo(valor_total_formatado, 'valor_total')}"],
             "troco_a_dar": [f"Troco a dar: {estilo.formatar_campo(troco_a_dar_formatado, 'troco_a_dar')}"] if dinheiro_com_troco else None,
         }
         # O título da modalidade abre a comanda, antes até da marca de teste.

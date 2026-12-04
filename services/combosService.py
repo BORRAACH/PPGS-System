@@ -350,3 +350,18 @@ def com_desconto(itens, escolhido="", dia=None, combos=None):
         "adicionais": [],
     })
     return itens
+
+
+def desconto_combo(itens, escolhido="", dia=None, combos=None):
+    """(itens, desconto, detalhe): os itens como vieram, o desconto do combo
+    em reais (0.0 se nenhum valer) e o nome do combo ("Nome x2").
+
+    Diferente de com_desconto, não acrescenta a linha de desconto aos itens:
+    a comanda impressa mostra o desconto junto ao total ("Desconto de combo" e
+    "Valor a cobrar"), e quem imprime desconta do total por conta própria."""
+    itens = list(itens or [])
+    aplicado = calcular(itens, dia=dia, escolhido=escolhido, combos=combos)["aplicado"]
+    if aplicado is None:
+        return itens, 0.0, ""
+    detalhe = aplicado["nome"] + (f" x{aplicado['grupos']}" if aplicado["grupos"] > 1 else "")
+    return itens, float(aplicado["desconto"]), detalhe
