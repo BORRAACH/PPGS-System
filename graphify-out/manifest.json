@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "controllers/balcaoController.py": {
-    "mtime": 1793116502.1158755,
-    "seen": 1793118374.8457458,
-    "ast_hash": "468ec756b81d354ff4a07437333eb376",
+    "mtime": 1794414726.2185144,
+    "seen": 1796374187.9722838,
+    "ast_hash": "a7216db78862e92dabe7a8b130409ce4",
     "semantic_hash": ""
   },
   "controllers/clientesController.py": {
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "controllers/entregaController.py": {
-    "mtime": 1793116502.1163745,
-    "seen": 1793118374.8457522,
-    "ast_hash": "661704fddea891b13233a9f4f566f879",
+    "mtime": 1794414726.218688,
+    "seen": 1796374187.9722905,
+    "ast_hash": "87cecdaa3c8f331efb9374ed0d7f9d8f",
     "semantic_hash": ""
   },
   "controllers/estatisticasController.py": {
@@ -126,9 +126,9 @@
     "semantic_hash": "b3363ac2f8c213a7b13a017a7ab02760"
   },
   "data/cardapio/.sync/versoes.json": {
-    "mtime": 1793118006.4254642,
-    "seen": 1793118374.8457696,
-    "ast_hash": "85169943e26a4160d638f4dfca707ed2",
+    "mtime": 1793154998.3062937,
+    "seen": 1796374187.9723063,
+    "ast_hash": "438e4c6133fcffa13fcaa4cf88ce03e8",
     "semantic_hash": ""
   },
   "data/cardapio/acai.json": {
@@ -186,10 +186,10 @@
     "semantic_hash": "cfe82dc5129da7265f221bffee006292"
   },
   "dev_watch.py": {
-    "mtime": 1789435764.227258,
-    "seen": 1789771753.6254892,
-    "ast_hash": "ee6a5cb39d209b1c1e728347f4dc0320",
-    "semantic_hash": "ee6a5cb39d209b1c1e728347f4dc0320"
+    "mtime": 1793680508.0323346,
+    "seen": 1796374187.9723237,
+    "ast_hash": "f99b8d132c878d16eea309836023138e",
+    "semantic_hash": ""
   },
   "docker/apagar_pedido_teste.py": {
     "mtime": 1785191075.4301536,
@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "main.py": {
-    "mtime": 1792943100.0075781,
-    "seen": 1792944201.382012,
-    "ast_hash": "cbb5c48c70478953a838dc6ff9de4350",
+    "mtime": 1793641000.1786072,
+    "seen": 1796374187.9723442,
+    "ast_hash": "34859905fc3f0fe28231a3f0770ccdd9",
     "semantic_hash": ""
   },
   "pyproject.toml": {
@@ -378,10 +378,10 @@
     "semantic_hash": "b39e7e93f02e20145e2404ff4786c5d9"
   },
   "services/comandaParserService.py": {
-    "mtime": 1789495888.8962407,
-    "seen": 1789771753.6255636,
-    "ast_hash": "4e2d6a22726cf82c91b9182eb594aa13",
-    "semantic_hash": "4e2d6a22726cf82c91b9182eb594aa13"
+    "mtime": 1794414045.0286942,
+    "seen": 1796374187.972372,
+    "ast_hash": "49163c9558d63d7dcc39a3f9797fa866",
+    "semantic_hash": ""
   },
   "services/comandaSequencialService.py": {
     "mtime": 1787611654.6391451,
@@ -474,9 +474,9 @@
     "semantic_hash": ""
   },
   "services/printerService.py": {
-    "mtime": 1791587993.4430635,
-    "seen": 1791588256.007597,
-    "ast_hash": "0f64119bb9a4f57e560af74deb305329",
+    "mtime": 1796374194.4926126,
+    "seen": 1796374197.6056483,
+    "ast_hash": "35d69e734df9ad335da46fcd5aad35e9",
     "semantic_hash": ""
   },
   "services/rascunhosPedido.py": {
@@ -642,10 +642,10 @@
     "semantic_hash": "b960a5f70a3f11a402fd594de7b8871f"
   },
   "services/requisicaoHttp.py": {
-    "mtime": 1789602335.0314224,
-    "seen": 1789771753.6256561,
-    "ast_hash": "c11005b848ebff282c5ca3d7dde245ff",
-    "semantic_hash": "c11005b848ebff282c5ca3d7dde245ff"
+    "mtime": 1793640968.5203047,
+    "seen": 1796374187.9724603,
+    "ast_hash": "dd14c43b4c102a02876beb05855416a6",
+    "semantic_hash": ""
   },
   "services/splashInicializacao.py": {
     "mtime": 1786153965.2679565,
@@ -786,15 +786,21 @@
     "semantic_hash": ""
   },
   "data/cardapio/combos.json": {
-    "mtime": 1793118006.408708,
-    "seen": 1793118374.845779,
+    "mtime": 1793154998.3056736,
+    "seen": 1796374187.9723141,
     "ast_hash": "9de2608ad344d516c72c986116ed8e10",
     "semantic_hash": ""
   },
   "services/combosService.py": {
-    "mtime": 1793116687.475714,
-    "seen": 1793118374.8458426,
-    "ast_hash": "02a08e20c2ada8d2ddf3fc3fc40601c5",
+    "mtime": 1794414045.0284278,
+    "seen": 1796374187.9723768,
+    "ast_hash": "d25e1d27bbf6b63e55c4653bd321b6e6",
+    "semantic_hash": ""
+  },
+  "services/pedidosWebService.py": {
+    "mtime": 1793640968.5228665,
+    "seen": 1796374187.9723895,
+    "ast_hash": "667e76bb829a0b0ea539b63e807d950e",
     "semantic_hash": ""
   }
 }
