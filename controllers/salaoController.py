@@ -9,6 +9,7 @@ from datetime import datetime
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot
 
 from Config.logConfig import protegido
+from services import buscaCardapio
 from services import comandaEstiloService as estilo
 from services import comandaSequencialService as sequencial
 from services import comandaTextoService as texto
@@ -86,6 +87,21 @@ def _itens_pendentes_cozinha(mesa):
             continue
         pendentes.append(item)
     return pendentes
+
+
+# Categorias que justificam imprimir a via da cozinha: é o que o pizzaiolo
+# produz. Bebida, açaí e "outros" saem prontos do balcão — uma rodada só com
+# eles não abre o popup de impressão (ver itensParaCozinha).
+_CATEGORIAS_COZINHA = ("pizzas", "lanches")
+
+
+def _vai_para_cozinha(item):
+    """O item é uma pizza ou um lanche do cardápio? Reconhecido pelo nome
+    montado da linha (ver buscaCardapio.analisar_item_comanda), que é tudo
+    o que uma mesa salva guarda do item. Um item digitado à mão, que não está
+    no cardápio, não conta."""
+    analise = buscaCardapio.analisar_item_comanda(item.get("pedido", ""))
+    return analise["chaveCategoria"] in _CATEGORIAS_COZINHA
 
 
 def _item_sem_precos(item):
@@ -343,6 +359,44 @@ class SalaoController(QObject):
 
         return _itens_pendentes_cozinha(mesa)
 
+    @pyqtSlot(str, result="QVariantList")
+    @protegido([])
+    def itensParaCozinha(self, mesa_id):
+        """O que Salao.qml mostra no popup da via da cozinha depois de salvar
+        a mesa — lista vazia quando não há o que perguntar.
+
+        O popup só abre se entre os itens novos houver ao menos uma pizza ou
+        um lanche: uma rodada só de bebidas não tem o que o pizzaiolo
+        produzir. Nesse caso os itens novos são marcados como já tratados, sem
+        imprimir nada — senão as bebidas desta rodada reapareceriam na comanda
+        da próxima rodada que tiver pizza, como se tivessem acabado de ser
+        pedidas.
+
+        Quando há pizza ou lanche, a lista volta inteira, bebidas incluídas: a
+        via da cozinha continua levando tudo o que é novo na rodada."""
+        mesa = self._ler_mesa_arquivo(self._caminho_mesa(mesa_id))
+        if mesa is None:
+            return []
+
+        pendentes = _itens_pendentes_cozinha(mesa)
+        if not pendentes:
+            return []
+        if any(_vai_para_cozinha(item) for item in pendentes):
+            return pendentes
+
+        self._marcar_enviados_cozinha(mesa)
+        return []
+
+    def _marcar_enviados_cozinha(self, mesa):
+        """Registra todos os itens atuais da mesa como já tratados pela
+        cozinha, e propaga a mesa pela malha para outra máquina não oferecer
+        de novo a impressão dos mesmos itens."""
+        mesa["itensImpressosCozinha"] = _itens_reais(mesa.get("itens"))
+        mesa["atualizadaEm"] = datetime.now().isoformat()
+        mesa["idEvento"] = relogio.novo_id()
+        if self._gravar_mesa_arquivo(mesa):
+            rede.publicarEvento(_EVENTO_MESA_ATUALIZADA, mesa)
+
     @pyqtSlot(str, result=bool)
     @pyqtSlot(str, int, result=bool)
     @protegido(False)
@@ -372,11 +426,7 @@ class SalaoController(QObject):
 
         conteudo_bytes = self._montarComandaCozinha(mesa, pendentes)
 
-        mesa["itensImpressosCozinha"] = _itens_reais(mesa.get("itens"))
-        mesa["atualizadaEm"] = datetime.now().isoformat()
-        mesa["idEvento"] = relogio.novo_id()
-        if self._gravar_mesa_arquivo(mesa):
-            rede.publicarEvento(_EVENTO_MESA_ATUALIZADA, mesa)
+        self._marcar_enviados_cozinha(mesa)
 
         for _ in range(max(1, copias)):
             rede.solicitar_impressao(conteudo_bytes)

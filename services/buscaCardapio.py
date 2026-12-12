@@ -360,15 +360,28 @@ def entrada_por_nome(nome):
     """A entrada do índice cujo nome é exatamente `nome` (ignorando caixa e
     acento), ou None. Diferente de buscar(), que casa por prefixo e devolve
     vários: aqui quem pergunta já tem o nome inteiro, vindo de um item que está
-    na comanda, e um casamento parcial daria a categoria de outro item."""
+    na comanda, e um casamento parcial daria a categoria de outro item.
+
+    O mesmo nome pode existir em mais de uma categoria: "Calabresa", "Bacon" e
+    "Frango" são sabores de pizza E adicionais de pizza. Quem pergunta tem o
+    nome de um item VENDIDO (uma linha da comanda), e um adicional não se
+    vende sozinho — por isso a entrada de uma categoria vendável
+    (_EXTRAS_POR_CATEGORIA) ganha da outra. Antes vencia a primeira na ordem
+    do índice, e "Adicionais de pizza" vem antes de "Pizzas": a Calabresa
+    Grande da mesa não era reconhecida como pizza."""
     alvo = normalizar(nome)
     if not alvo:
         return None
 
+    primeira = None
     for entrada in indice():
-        if entrada["_nomeNormalizado"] == alvo:
+        if entrada["_nomeNormalizado"] != alvo:
+            continue
+        if entrada["chaveCategoria"] in _EXTRAS_POR_CATEGORIA:
             return entrada
-    return None
+        if primeira is None:
+            primeira = entrada
+    return primeira
 
 
 def analisar_item_comanda(nome_impresso):

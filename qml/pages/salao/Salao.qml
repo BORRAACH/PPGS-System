@@ -829,12 +829,14 @@ Page {
                                     telaSalao.carregarMesasAbertas();
                                     telaSalao.mostrarNotificacao("Mesa salva com sucesso!", true);
                                     // Pergunta pela via de produção só quando
-                                    // há de fato item novo pra fazer: salvar
-                                    // a mesa de novo só pra corrigir o nome
-                                    // do cliente, por exemplo, não tem o que
-                                    // mandar pro pizzaiolo (ver
+                                    // há de fato item novo pra fazer, e só se
+                                    // entre eles houver pizza ou lanche:
+                                    // salvar a mesa de novo só pra corrigir o
+                                    // nome do cliente, ou só com bebidas, não
+                                    // tem o que mandar pro pizzaiolo (ver
+                                    // SalaoController.itensParaCozinha e
                                     // PopupComandaPizzaiolo.qml).
-                                    var pendentes = salaoController.itensPendentesCozinha(resultado.id);
+                                    var pendentes = salaoController.itensParaCozinha(resultado.id);
                                     if (pendentes.length > 0)
                                         popupComandaPizzaiolo.abrirPara(resultado.id, inputMesa.value, inputNomeCliente.text, pendentes);
 
