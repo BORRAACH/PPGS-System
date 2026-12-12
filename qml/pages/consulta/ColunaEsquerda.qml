@@ -44,6 +44,20 @@ Column {
     // delegate — uma por comanda do dia seria um popup por linha da lista.
     property var popupCopias
 
+    // Menu do botão direito, um só para as linhas de hoje e as dos dias
+    // anteriores (ver MenuComanda.qml sobre por que não um por linha).
+    //
+    // O id NÃO pode se chamar "menuComanda": é o nome da propriedade do
+    // delegate, e dentro dele "menuComanda: menuComanda" resolveria para a
+    // própria propriedade (undefined), não para este menu.
+    MenuComanda {
+        id: menuComandaUnico
+
+        pagina: colunaEsquerda.pagina
+        popupExclusao: colunaEsquerda.popupExclusao
+        popupCopias: colunaEsquerda.popupCopias
+    }
+
     spacing: Estilo.global.spacing.md
 
     Text {
@@ -367,6 +381,7 @@ Column {
                     pagina: colunaEsquerda.pagina
                     popupExclusao: colunaEsquerda.popupExclusao
                     popupCopias: colunaEsquerda.popupCopias
+                    menuComanda: menuComandaUnico
                 }
             }
 
@@ -514,6 +529,7 @@ Column {
                             pagina: colunaEsquerda.pagina
                             popupExclusao: colunaEsquerda.popupExclusao
                             popupCopias: colunaEsquerda.popupCopias
+                            menuComanda: menuComandaUnico
                         }
                     }
                 }
