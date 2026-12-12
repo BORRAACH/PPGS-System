@@ -426,14 +426,31 @@ Page {
         onActivated: telaPizzas.adicionarPizzaAtual()
     }
 
-    // Ctrl+Alt+Left: o mesmo que o botão "Voltar" — sai desta tela e volta
-    // para o pedido, descartando o que estava montado aqui. Left porque é
-    // para onde a seta do botão aponta.
+    // Ctrl+Alt+Left: sai desta tela e volta para o pedido, como o Esc e o
+    // Alt esquerdo + ← (ver Keys abaixo) — perguntando antes quando há itens
+    // escolhidos, que seriam descartados (ver components/ConfirmarSaidaPedido.qml).
+    // Left porque é para onde a seta do botão "Voltar" aponta.
     Shortcut {
         sequence: "Ctrl+Alt+Left"
         autoRepeat: false
         enabled: telaPizzas.visible && !popupAdicionaisBordas.visible
-        onActivated: pilha.pop()
+        onActivated: confirmarSaida.sair()
+    }
+
+    // Esc ou Alt esquerdo + ←: volta para o Balcão/Entrega/Salão que abriu
+    // esta tela, perguntando antes se há itens escolhidos (ver
+    // components/ConfirmarSaidaPedido.qml). Com um popup aberto por cima, o
+    // foco está nele e as teclas não chegam aqui: o Esc só fecha o popup.
+    Keys.onEscapePressed: confirmarSaida.sair()
+    Keys.onLeftPressed: function (event) {
+        confirmarSaida.tratarSeta(event);
+    }
+
+    ConfirmarSaidaPedido {
+        id: confirmarSaida
+
+        pilha: telaPizzas.pilha
+        temItens: telaPizzas.podeConfirmar
     }
 
     // Permite digitar direto na tela para pesquisar, sem precisar clicar
