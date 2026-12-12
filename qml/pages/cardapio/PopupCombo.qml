@@ -3,6 +3,7 @@ import QtQuick.Controls
 import estilo 1.0
 import "../../components"
 import "../../components/Texto.js" as Texto
+import "../../components/BuscaAproximada.js" as BuscaAproximada
 
 // Formulário de um combo promocional (novo ou existente), usado por
 // Cardapio.qml na aba "Combos". O que um combo é e como o desconto é
@@ -143,6 +144,16 @@ Popup {
                 modeloPizzas.append({"nome": nomesPizzas[i]});
 
         }
+        if (modeloPizzas.count > 0 || busca === "")
+            return;
+
+        // Nada casou (ex.: "farngo"): os nomes mais parecidos com o termo,
+        // ver components/BuscaAproximada.js.
+        var parecidos = BuscaAproximada.ordenar(nomesPizzas, busca, function (nome) {
+            return Texto.normalizar(nome);
+        });
+        for (var k = 0; k < parecidos.length; k++)
+            modeloPizzas.append({"nome": parecidos[k]});
     }
 
     function marcar(nome, marcado) {

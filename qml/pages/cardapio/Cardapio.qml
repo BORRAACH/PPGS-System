@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import estilo 1.0
 import "../../components"
 import "../../components/Texto.js" as Texto
+import "../../components/BuscaAproximada.js" as BuscaAproximada
 
 // Tela de edição do cardápio: adiciona, altera e remove os itens de
 // data/cardapio/*.json — os mesmos arquivos que as telas de pedido
@@ -160,22 +161,57 @@ Page {
     // pedido): aqui a lista é a cara do JSON que está sendo editado, e itens
     // pulando de lugar a cada alteração dificultaria achar o que acabou de
     // ser mexido.
+    //
+    // A exceção é quando nada casa (ex.: "farngo"): aí a lista sai ordenada
+    // pela busca aproximada (components/BuscaAproximada.js), primeiro os
+    // parecidos no nome, depois os parecidos só nos ingredientes.
     function filtrar(texto) {
         modeloVisiveis.clear();
         var busca = texto ? Texto.normalizar(texto.trim()) : "";
+        var visiveis = [];
         for (var i = 0; i < itens.length; i++) {
             var item = itens[i];
             var alvo = Texto.normalizar((item.nome || "") + " " + (item.ingredientes || ""));
             if (busca !== "" && alvo.indexOf(busca) === -1)
                 continue;
+            visiveis.push(i);
+        }
 
+        if (visiveis.length === 0 && busca !== "")
+            visiveis = _aproximados(busca);
+
+        for (var k = 0; k < visiveis.length; k++) {
+            var visivel = itens[visiveis[k]];
             modeloVisiveis.append({
-                "indiceItem": i,
-                "nome": item.nome || "",
-                "detalhe": item.ingredientes || "",
-                "precos": resumoPrecos(item)
+                "indiceItem": visiveis[k],
+                "nome": visivel.nome || "",
+                "detalhe": visivel.ingredientes || "",
+                "precos": resumoPrecos(visivel)
             });
         }
+    }
+
+    // Índices de `itens` parecidos com `busca`, em duas faixas: nome, depois
+    // ingredientes. Empate fica na ordem do arquivo, como o resto da tela.
+    function _aproximados(busca) {
+        var indices = [];
+        for (var i = 0; i < itens.length; i++)
+            indices.push(i);
+
+        var noNome = BuscaAproximada.ordenar(indices, busca, function (indice) {
+            return Texto.normalizar(itens[indice].nome || "");
+        });
+        var jaIncluidos = {};
+        for (var k = 0; k < noNome.length; k++)
+            jaIncluidos[noNome[k]] = true;
+
+        var restantes = indices.filter(function (indice) {
+            return !jaIncluidos[indice];
+        });
+        var noTexto = BuscaAproximada.ordenar(restantes, busca, function (indice) {
+            return Texto.normalizar(itens[indice].ingredientes || "");
+        });
+        return noNome.concat(noTexto);
     }
 
     // "Mini R$ 24,90   Broto R$ 34,90   Grande R$ 54,90" para pizza,

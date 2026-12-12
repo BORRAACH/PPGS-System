@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import estilo 1.0
 import "../../components"
+import "../../components/BuscaAproximada.js" as BuscaAproximada
 
 // Fechamento de caixa diário — soma o total de todas as comandas lançadas
 // no dia (Balcão/Entrega/Mesa, ver controllers/fechamentoController.py) e
@@ -97,6 +98,12 @@ Page {
     // normalizado do Python — ver FechamentoController._texto_de_busca.
     readonly property string _termoNormalizado: telaFechamento._normalizar(telaFechamento.termoBusca)
     readonly property bool buscando: telaFechamento._termoNormalizado !== ""
+    // Nenhuma comanda do dia, em nenhuma modalidade, casa com o termo (ex.:
+    // "farngo"): aí comandasDoTipo passa a mostrar as mais parecidas em vez de
+    // listas vazias (ver components/BuscaAproximada.js). A pergunta é sobre o
+    // dia inteiro, e não por modalidade, para que um termo certo que casa no
+    // Balcão não traga aproximações sem sentido para Entrega e Mesa.
+    readonly property bool _buscaAproximada: telaFechamento.buscando && BuscaAproximada.aciona(telaFechamento._termoNormalizado) && !telaFechamento._algumaCasaExato()
 
     // Comandas do dia que ainda não receberam baixa — vendas que existem mas
     // estão fora do caixa (ver services/rede/baixaComandas.py). A chave
@@ -245,6 +252,13 @@ Page {
             return todas;
 
         var termo = telaFechamento._termoNormalizado;
+        if (telaFechamento._buscaAproximada) {
+            // Mais parecidas primeiro; empate na ordem de sempre da lista.
+            return BuscaAproximada.ordenar(todas.filter(telaFechamento._passaNoUsuario), termo, function (comanda) {
+                return comanda.busca || "";
+            });
+        }
+
         var achadas = [];
         for (var i = 0; i < todas.length; i++) {
             if (!telaFechamento._passaNoUsuario(todas[i]))
@@ -257,6 +271,20 @@ Page {
                 achadas.push(todas[i]);
         }
         return achadas;
+    }
+
+    // Alguma comanda do dia (que passe pelo seletor de usuário) contém o termo
+    // exato? Para no primeiro achado — no caso comum, de termo certo, isso é
+    // logo nas primeiras comandas.
+    function _algumaCasaExato() {
+        var termo = telaFechamento._termoNormalizado;
+        for (var t = 0; t < telaFechamento.ordemTipos.length; t++) {
+            var todas = telaFechamento.infoTipo(telaFechamento.ordemTipos[t]).comandas || [];
+            for (var i = 0; i < todas.length; i++)
+                if (telaFechamento._passaNoUsuario(todas[i]) && (todas[i].busca || "").indexOf(termo) >= 0)
+                    return true;
+        }
+        return false;
     }
 
     // Quem lançou a comanda passa pelo seletor? "" = todos, inclusive as

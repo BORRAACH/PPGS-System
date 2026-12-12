@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import estilo 1.0
 import "../../../components"
 import "../../../components/Texto.js" as Texto
+import "../../../components/BuscaAproximada.js" as BuscaAproximada
 import "../MontagemItem.js" as Montagem
 
 Page {
@@ -72,23 +73,38 @@ Page {
         modeloFiltrado.clear();
         var busca = texto ? Texto.normalizar(texto.trim()) : "";
         var resultados = [];
+        // Os que não casaram, guardados para a busca aproximada (ver abaixo).
+        var aproximaveis = [];
         for (var i = 0; i < modeloBebidas.count; i++) {
             var item = modeloBebidas.get(i);
             var nomeLower = Texto.normalizar(item.nome);
-            if (busca === "" || nomeLower.indexOf(busca) !== -1)
-                resultados.push({
-                    "nome": item.nome,
-                    "valor": item.valor,
-                    "valorMesa": item.valorMesa || "",
-                    "prioridade": nomeLower.startsWith(busca) ? 0 : 1
-                });
+            var casa = busca === "" || nomeLower.indexOf(busca) !== -1;
+            (casa ? resultados : aproximaveis).push({
+                "nome": item.nome,
+                "valor": item.valor,
+                "valorMesa": item.valorMesa || "",
+                "prioridade": nomeLower.startsWith(busca) ? 0 : 1,
+                "alvo": nomeLower
+            });
         }
-        resultados.sort(function(a, b) {
-            if (a.prioridade !== b.prioridade)
-                return a.prioridade - b.prioridade;
+        // Nada casou (ex.: "farngo"): em vez de lista vazia, os mais parecidos
+        // com o termo, por letras em comum e ordem delas — ver
+        // components/BuscaAproximada.js. Só roda neste caso, então quem
+        // digita certo não paga nada a mais.
+        if (resultados.length === 0 && busca !== "") {
+            resultados = BuscaAproximada.ordenar(aproximaveis, busca, function (r) {
+                return r.alvo;
+            }, function (a, b) {
+                return a.nome.localeCompare(b.nome);
+            });
+        } else {
+            resultados.sort(function(a, b) {
+                if (a.prioridade !== b.prioridade)
+                    return a.prioridade - b.prioridade;
 
-            return a.nome.localeCompare(b.nome);
-        });
+                return a.nome.localeCompare(b.nome);
+            });
+        }
         for (var j = 0; j < resultados.length; j++) {
             modeloFiltrado.append({
                 "nome": resultados[j].nome,

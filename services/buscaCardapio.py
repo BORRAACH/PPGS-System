@@ -43,7 +43,7 @@ import threading
 import unicodedata
 from datetime import date
 
-from services import cardapioService
+from services import buscaAproximada, cardapioService
 
 # "promo_seg_qui.json" vale de segunda a quinta; "promo_sex_dom.json" de sexta
 # a domingo. Mesma regra de Pizzas.qml:arquivoPromocaoDoDia — se as duas
@@ -481,6 +481,8 @@ def buscar(termo, limite=_LIMITE_PADRAO, chave_categoria=""):
     nome contendo o termo, ingrediente contendo o termo, e categoria contendo
     o termo. Termo com mais de uma palavra exige todas elas (em qualquer um
     dos três campos) e não usa a binária — ver a nota no topo do módulo.
+    Quando nenhuma faixa acha nada, cai na busca aproximada (_aproximados),
+    que tolera letras trocadas de lugar ("farngo" -> Frango).
 
     Termo vazio devolve o cardápio inteiro em ordem alfabética, que é o que a
     tela mostra enquanto ninguém digitou nada.
@@ -522,7 +524,7 @@ def buscar(termo, limite=_LIMITE_PADRAO, chave_categoria=""):
                 no_ingrediente.append(entrada)
             elif all(p in entrada["_tudoNormalizado"] for p in palavras):
                 na_categoria.append(entrada)
-        casam = no_nome + no_ingrediente + na_categoria
+        casam = no_nome + no_ingrediente + na_categoria or _aproximados(entradas, alvo)
         return [_sem_campos_internos(e) for e in _limitar(casam, limite)]
 
     chaves = [e["_nomeNormalizado"] for e in entradas]
@@ -549,7 +551,22 @@ def buscar(termo, limite=_LIMITE_PADRAO, chave_categoria=""):
     resultado.extend(no_nome)
     resultado.extend(no_ingrediente)
     resultado.extend(na_categoria)
+    if not resultado:
+        resultado = _aproximados(entradas, alvo)
     return [_sem_campos_internos(e) for e in _limitar(resultado, limite)]
+
+
+def _aproximados(entradas, alvo):
+    """Plano B de buscar() quando nada casou: "farngo" ainda acha as de
+    frango (ver services/buscaAproximada.py). Duas faixas, como na busca
+    exata: parecido no nome primeiro, depois parecido nos ingredientes. As
+    entradas chegam em ordem alfabética, e o sort estável mantém essa ordem
+    entre os empatados."""
+    no_nome = buscaAproximada.ordenar(entradas, alvo, lambda e: e["_nomeNormalizado"])
+    ja_incluidos = {id(e) for e in no_nome}
+    restantes = [e for e in entradas if id(e) not in ja_incluidos]
+    no_texto = buscaAproximada.ordenar(restantes, alvo, lambda e: e["_textoNormalizado"])
+    return no_nome + no_texto
 
 
 def _limitar(entradas, limite):

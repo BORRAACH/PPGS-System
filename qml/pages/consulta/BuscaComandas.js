@@ -1,5 +1,6 @@
 .pragma library
 .import "../../components/Texto.js" as Texto
+.import "../../components/BuscaAproximada.js" as BuscaAproximada
 
 // Busca da barra de pesquisa da Consulta, por busca binária sobre um índice
 // ordenado — mesma ideia de services/buscaCardapio.py, aplicada às comandas.
@@ -227,7 +228,57 @@ function ordenar(indice, comandas, termo, aceita) {
         }
     }
 
-    return _achatar(faixa, distancia, comandas, aceita);
+    for (i = 0; i < total; i++)
+        if (faixa[i] !== SEM_MATCH)
+            return _achatar(faixa, distancia, comandas, aceita);
+
+    // Nenhuma comanda casou em faixa nenhuma: o termo provavelmente tem letra
+    // trocada ("mracos" por "marcos"). Em vez de devolver a lista na ordem de
+    // sempre, como se a busca não tivesse feito nada, os mais parecidos sobem.
+    return _porSemelhanca(indice, comandas, alvo, aceita);
+}
+
+// Plano B de ordenar(): as comandas pela semelhança do termo com o nome do
+// cliente e o código (ver components/BuscaAproximada.js). Continua
+// "reordena, nunca esconde": as que não parecem com nada vão para o fim, na
+// ordem de sempre.
+//
+// O cupom inteiro fica de fora de propósito: são milhares de caracteres por
+// comanda, e comparar palavra a palavra com todos eles a cada tecla é o tipo
+// de custo que este índice existe para evitar. Nome e código são curtos, e é
+// por eles que se procura uma comanda na prática.
+function _porSemelhanca(indice, comandas, alvo, aceita) {
+    if (!BuscaAproximada.aciona(alvo))
+        return ordenar(indice, comandas, "", aceita);
+
+    var parecidas = [];
+    var demais = [];
+    var pontos = new Array(comandas.length);
+    for (var i = 0; i < comandas.length; i++) {
+        if (!aceita(comandas[i]))
+            continue;
+
+        var entrada = indice.entradas[i];
+        pontos[i] = BuscaAproximada.pontuar(alvo, entrada.nome + " " + entrada.codigo);
+        if (pontos[i] !== null)
+            parecidas.push(i);
+        else
+            demais.push(i);
+    }
+
+    // Desempate pela posição na lista bruta (mais recente primeiro): o sort()
+    // do Qt não é estável, ver _achatar.
+    parecidas.sort(function (a, b) {
+        return BuscaAproximada.comparar(pontos[a], pontos[b]) || a - b;
+    });
+
+    var resultado = [];
+    var k;
+    for (k = 0; k < parecidas.length; k++)
+        resultado.push(comandas[parecidas[k]]);
+    for (k = 0; k < demais.length; k++)
+        resultado.push(comandas[demais[k]]);
+    return resultado;
 }
 
 // Comanda sem código (arquivo antigo) tem chave "" e nunca entra numa faixa:
