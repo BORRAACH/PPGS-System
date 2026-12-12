@@ -11,6 +11,13 @@ Popup {
     // Índice do item em foco: 0..N-1 são as categorias, N é o botão Cancelar
     property int indiceFoco: 0
     readonly property int totalFocaveis: modeloCategorias.count + 1
+    // Última categoria que esteve em foco: a seta para cima, saindo do
+    // Cancelar, volta para ela em vez de cair sempre na primeira.
+    property int ultimaCategoria: 0
+    onIndiceFocoChanged: {
+        if (indiceFoco < modeloCategorias.count)
+            ultimaCategoria = indiceFoco;
+    }
     // Repassado pra pizzas/Pizzas.qml (só ela usa) — false em Salao.qml, já
     // que promoção de pizza não vale pra comanda de mesa. As demais
     // categorias não recebem essa prop (ver acionarItem): incluí-la no
@@ -77,6 +84,25 @@ Popup {
         indiceFoco = (indiceFoco + passo + totalFocaveis) % totalFocaveis;
     }
 
+    // Seta para baixo/cima: anda uma linha da grade. As categorias podem
+    // ocupar mais de uma linha numa janela estreita (ver gradeCategorias), daí
+    // o passo ser o número de colunas, e não 1. Abaixo da última linha fica o
+    // Cancelar; acima da primeira não há nada, e a seta não faz nada.
+    function moverLinha(sentido) {
+        var total = modeloCategorias.count;
+        var colunas = gradeCategorias.columns;
+        if (sentido > 0) {
+            if (indiceFoco >= total)
+                return;
+            indiceFoco = indiceFoco + colunas < total ? indiceFoco + colunas : total;
+        } else {
+            if (indiceFoco >= total)
+                indiceFoco = Math.min(ultimaCategoria, total - 1);
+            else if (indiceFoco - colunas >= 0)
+                indiceFoco = indiceFoco - colunas;
+        }
+    }
+
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
@@ -85,6 +111,7 @@ Popup {
     anchors.centerIn: parent
     onOpened: {
         indiceFoco = 0;
+        ultimaCategoria = 0;
         colunaSelecao.forceActiveFocus();
     }
 
@@ -143,14 +170,21 @@ Popup {
 
         spacing: Estilo.global.spacing.xxl
         focus: true
-        // Navegação por teclado: TAB / SHIFT+TAB percorrem os itens e
-        // ENTER (ou espaço) aciona o item em foco.
+        // Navegação por teclado: TAB / SHIFT+TAB e as setas ← → percorrem os
+        // itens em sequência (passando pelo Cancelar), ↑ ↓ andam uma linha da
+        // grade, e ENTER (ou espaço) aciona o item em foco.
         Keys.onPressed: function (event) {
-            if (event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier))) {
+            if (event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier)) || event.key === Qt.Key_Left) {
                 popupSelecaoPedido.moverFoco(-1);
                 event.accepted = true;
-            } else if (event.key === Qt.Key_Tab) {
+            } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Right) {
                 popupSelecaoPedido.moverFoco(1);
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Down) {
+                popupSelecaoPedido.moverLinha(1);
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Up) {
+                popupSelecaoPedido.moverLinha(-1);
                 event.accepted = true;
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
                 popupSelecaoPedido.acionarItem(popupSelecaoPedido.indiceFoco);
@@ -192,6 +226,11 @@ Popup {
 
                     width: tamanhoBotao
                     height: tamanhoBotao
+                    // O botão em foco cresce 10% e passa por cima dos
+                    // vizinhos. Sem animação, de propósito: o destaque tem que
+                    // estar no lugar novo no mesmo quadro em que a seta foi
+                    // apertada.
+                    z: btnCategoria.emFoco ? 1 : 0
 
                     Button {
                         id: btnCategoria
@@ -199,6 +238,7 @@ Popup {
                         readonly property bool emFoco: popupSelecaoPedido.indiceFoco === index
 
                         anchors.fill: parent
+                        scale: emFoco ? 1.1 : 1
                         // O foco de teclado é controlado pelo popup, então o
                         // botão não deve capturá-lo e quebrar a ordem do TAB.
                         focusPolicy: Qt.NoFocus
@@ -235,12 +275,6 @@ Popup {
                             color: btnCategoria.down ? tomCategoria.pressed : (btnCategoria.emFoco ? tomCategoria.hover : tomCategoria.base)
                             border.width: btnCategoria.emFoco ? Estilo.global.borderWidth.focus : 0
                             border.color: tomCategoria.border
-
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: Estilo.global.motion.instant
-                                }
-                            }
                         }
                     }
                 }
@@ -256,6 +290,7 @@ Popup {
             padding: Estilo.global.padding.md
             width: Math.min(gradeCategorias.width, 200)
             anchors.horizontalCenter: parent.horizontalCenter
+            scale: emFoco ? 1.1 : 1
             focusPolicy: Qt.NoFocus
             onHoveredChanged: {
                 if (hovered)
