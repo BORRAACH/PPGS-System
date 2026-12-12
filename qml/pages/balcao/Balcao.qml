@@ -231,6 +231,19 @@ Page {
         filaNotificacoes.notificar(mensagem, sucesso);
     }
 
+    // Depois de escolher um item, o cursor vai para a linha em branco do fim
+    // (ver focarUltimaLinhaPedido no formulário). Adiado com Qt.callLater
+    // porque quem chama onPedidoSelecionado é a página de categoria, ANTES do
+    // pilha.pop() que a tira de cena: neste instante o formulário ainda está
+    // escondido debaixo dela, e o foco dado agora seria perdido no pop.
+    function focarLinhaEmBrancoDepois() {
+        Qt.callLater(function () {
+            var formulario = stackViewLocal.currentItem;
+            if (formulario && formulario.focarUltimaLinhaPedido)
+                formulario.focarUltimaLinhaPedido();
+        });
+    }
+
     function acrescentarItens(itens) {
         return Destino.acrescentarAoModelo(modeloPedidos, itens);
     }
@@ -447,11 +460,17 @@ Page {
                         "adicionais": JSON.stringify(itens[i].adicionais || [])
                     });
                 }
+                Destino.garantirLinhaEmBranco(modeloPedidos);
+                telaBalcao.focarLinhaEmBrancoDepois();
                 return ;
             }
             modeloPedidos.setProperty(telaBalcao.indicePedidoAtual, "pedido", nomePedido);
             if (valorPedido !== undefined && valorPedido !== "")
                 modeloPedidos.setProperty(telaBalcao.indicePedidoAtual, "valor", valorPedido);
+            // Já deixa a próxima linha pronta, sem precisar do "+" (ver
+            // DestinoPedido.garantirLinhaEmBranco), com o cursor nela.
+            Destino.garantirLinhaEmBranco(modeloPedidos);
+            telaBalcao.focarLinhaEmBrancoDepois();
 
         }
     }
@@ -799,6 +818,22 @@ Page {
             // cliente, forma de pagamento) quanto pelas próprias linhas
             // (ver campoPedidoAnterior/campoPedidoProximo no delegate),
             // já que o número de linhas muda em tempo de execução.
+            // Põe o cursor no campo Pedido da última linha — a em branco que
+            // DestinoPedido.garantirLinhaEmBranco deixa no fim depois de cada
+            // item escolhido. Dali, Enter já abre a seleção do próximo item,
+            // sem mouse. forceLayout() porque a linha pode ter acabado de ser
+            // acrescentada ao modelo, e a ListView só cria o delegate dela no
+            // próximo layout: sem isto itemAtIndex() devolveria null.
+            function focarUltimaLinhaPedido() {
+                listaPedidos.forceLayout();
+                var linha = listaPedidos.itemAtIndex(listaPedidos.count - 1);
+                if (!linha)
+                    return;
+
+                listaPedidos.positionViewAtEnd();
+                linha.campoPedido.forceActiveFocus();
+            }
+
             function primeiroCampoPedido() {
                 var linha = listaPedidos.itemAtIndex(0);
                 return linha ? linha.campoPedido : inputNomeCliente;

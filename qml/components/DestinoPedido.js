@@ -58,6 +58,35 @@ function _comoLinha(item) {
     };
 }
 
+// Uma linha totalmente em branco: nada no nome, na observação nem no valor, e
+// nenhuma borda ou adicional. Mesma régua de comandaTextoService.
+// _item_preenchido, que é quem descarta essas linhas na hora de montar o
+// cupom — por isso a linha que garantirLinhaEmBranco() deixa no fim nunca sai
+// impressa.
+function _linhaEmBranco(linha) {
+    return (linha.pedido || "") === "" && (linha.observacao || "").trim() === "" && (linha.valor || "") === "" && (linha.borda || "null") === "null" && (linha.adicionais || "[]") === "[]";
+}
+
+// Deixa uma linha em branco no fim do pedido, se ainda não houver. Chamada
+// sempre que um item é escolhido (popup de categorias das telas de venda e
+// lançamento rápido): o atendente já tem onde lançar o próximo item, sem
+// precisar do botão "+" da última linha.
+//
+// Só olha a ÚLTIMA linha: escolher um item numa linha do meio, com a última
+// ainda vazia, não empilha outra linha vazia embaixo dela.
+function garantirLinhaEmBranco(modeloPedidos) {
+    if (modeloPedidos.count > 0 && _linhaEmBranco(modeloPedidos.get(modeloPedidos.count - 1)))
+        return;
+
+    modeloPedidos.append({
+        "pedido": "",
+        "observacao": "",
+        "valor": "",
+        "borda": "null",
+        "adicionais": "[]"
+    });
+}
+
 // Acrescenta `itens` ao fim do pedido, reaproveitando a primeira linha ainda
 // em branco. É o caminho do lançamento rápido: diferente de inserirEmModelo(),
 // aqui não existe "a linha que abriu a seleção" — o atendente nem estava
@@ -94,6 +123,7 @@ function acrescentarAoModelo(modeloPedidos, itens) {
             ultimo = modeloPedidos.count - 1;
         }
     }
+    garantirLinhaEmBranco(modeloPedidos);
     return ultimo;
 }
 
@@ -113,6 +143,7 @@ function inserirEmModelo(modeloPedidos, indice, itens) {
 
     for (var i = 1; i < itens.length; i++)
         modeloPedidos.insert(indice + i, _comoLinha(itens[i]));
+    garantirLinhaEmBranco(modeloPedidos);
 }
 
 // Há alguma linha com pedido preenchido? É o que decide se sair da tela

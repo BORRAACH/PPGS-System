@@ -163,8 +163,11 @@ Row {
         // por que um binding com itemAtIndex() fica preso.
         Keys.onBacktabPressed: linhaDelegate.campoPedidoAnterior().forceActiveFocus()
         // Enter abre a seleção — mesmo efeito do clique do mouse, já que
-        // o campo é somente leitura.
+        // o campo é somente leitura. Os dois Enter: o da tecla grande
+        // (Return) e o do teclado numérico (Enter), que é o que fica debaixo
+        // da mão de quem digita valores.
         Keys.onReturnPressed: linhaDelegate.selecionarPedido(index)
+        Keys.onEnterPressed: linhaDelegate.selecionarPedido(index)
 
         MouseArea {
             id: mouseAreaPedido
