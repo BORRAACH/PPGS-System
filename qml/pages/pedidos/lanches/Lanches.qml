@@ -437,8 +437,31 @@ Page {
     // --- POPUP DE ESCOLHA DO PÃO ---
     // Aberto sempre que um lanche é marcado na lista. Cancelar/fechar sem
     // escolher desfaz a seleção (o lanche não entra em "selecionados").
+    //
+    // Teclado igual ao do popup de categorias (pedidos/Pedido.qml): ↑ ↓ (e
+    // ← →, Tab, Shift+Tab) andam pelos pães e pelo Cancelar, Enter ou espaço
+    // escolhe. O item em foco cresce 20%, sem animação nenhuma.
     Popup {
         id: popupPao
+
+        // 0..N-1 são os pães, N é o Cancelar.
+        property int indiceFoco: 0
+        readonly property int totalFocaveis: tiposPao.length + 1
+        // Quanto o item em foco cresce. A faixa de cada botão é larga o
+        // bastante para ele crescer sem passar da borda do popup.
+        readonly property real escalaFoco: 1.2
+        readonly property int larguraBotao: 300
+
+        function moverFoco(passo) {
+            indiceFoco = (indiceFoco + passo + totalFocaveis) % totalFocaveis;
+        }
+
+        function acionar(indice) {
+            if (indice < tiposPao.length)
+                confirmarPao(tiposPao[indice].nome);
+            else
+                popupPao.close();
+        }
 
         modal: true
         focus: true
@@ -457,12 +480,31 @@ Page {
             border.color: Estilo.global.borderCard
         }
 
+        onOpened: {
+            indiceFoco = 0;
+            colunaPao.forceActiveFocus();
+        }
         onClosed: {
             paoPendente = null;
         }
 
         contentItem: Column {
+            id: colunaPao
+
             spacing: 18
+            focus: true
+            Keys.onPressed: function (event) {
+                if (event.key === Qt.Key_Up || event.key === Qt.Key_Left || event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier))) {
+                    popupPao.moverFoco(-1);
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
+                    popupPao.moverFoco(1);
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                    popupPao.acionar(popupPao.indiceFoco);
+                    event.accepted = true;
+                }
+            }
 
             Text {
                 text: paoPendente ? ("Qual pão para \"" + paoPendente.nome + "\"?") : ""
@@ -477,70 +519,88 @@ Page {
 
             Column {
                 spacing: Estilo.global.spacing.md
-                width: 300
+                width: popupPao.larguraBotao * popupPao.escalaFoco
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 Repeater {
                     model: tiposPao
 
-                    delegate: Button {
-                        width: 300
+                    // Faixa da largura do botão JÁ crescido, com o botão no
+                    // meio: é o que mantém o item em foco dentro do popup. O
+                    // em foco fica por cima dos vizinhos.
+                    delegate: Item {
+                        width: popupPao.larguraBotao * popupPao.escalaFoco
                         height: 46
-                        onClicked: confirmarPao(modelData.nome)
+                        z: btnPao.emFoco ? 1 : 0
 
-                        // Cada pão tem seu próprio preço (vindo de lanches.json),
-                        // por isso o valor aparece junto do botão em vez de só
-                        // depois de escolhido.
-                        contentItem: Item {
-                            anchors.fill: parent
-                            anchors.leftMargin: 16
-                            anchors.rightMargin: 16
+                        Button {
+                            id: btnPao
 
-                            Icone {
-                                id: iconePao
-                                nome: modelData.icone
-                                cor: Estilo.global.textOnAccent
-                                tamanho: 15
-                                anchors.left: parent.left
-                                anchors.verticalCenter: parent.verticalCenter
+                            readonly property bool emFoco: popupPao.indiceFoco === index
+
+                            width: popupPao.larguraBotao
+                            height: 46
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            scale: emFoco ? popupPao.escalaFoco : 1
+                            // O foco de teclado é do popup (colunaPao); o botão
+                            // não o pega no clique, senão as setas parariam.
+                            focusPolicy: Qt.NoFocus
+                            onHoveredChanged: {
+                                if (hovered)
+                                    popupPao.indiceFoco = index;
                             }
+                            onClicked: confirmarPao(modelData.nome)
 
-                            Text {
-                                id: textoPrecoPao
+                            // Cada pão tem seu próprio preço (vindo de lanches.json),
+                            // por isso o valor aparece junto do botão em vez de só
+                            // depois de escolhido.
+                            contentItem: Item {
+                                anchors.fill: parent
+                                anchors.leftMargin: 16
+                                anchors.rightMargin: 16
 
-                                text: paoPendente ? ("R$ " + parseValor(paoPendente[modelData.chave]).toFixed(2).replace(".", ",")) : ""
-                                font.pixelSize: Estilo.global.fontSize.xl
-                                font.family: Estilo.global.fontFamily.title
-                                color: Estilo.global.textOnAccent
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                            // Nome ancorado entre o ícone e o preço (com margem
-                            // garantida) e não numa Row, para nunca "colar" no
-                            // preço quando o nome do pão for mais longo.
-                            Text {
-                                text: modelData.nome
-                                font.pixelSize: Estilo.global.fontSize.xl
-                                font.family: Estilo.global.fontFamily.title
-                                color: Estilo.global.textOnAccent
-                                anchors.left: iconePao.right
-                                anchors.leftMargin: 8
-                                anchors.right: textoPrecoPao.left
-                                anchors.rightMargin: 10
-                                anchors.verticalCenter: parent.verticalCenter
-                                elide: Text.ElideRight
-                            }
-                        }
-
-                        background: Rectangle {
-                            radius: Estilo.global.radius.pill
-                            color: parent.down ? Qt.darker(modelData.cor, 1.2) : (parent.hovered ? Qt.lighter(modelData.cor, 1.1) : modelData.cor)
-
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: Estilo.global.motion.instant
+                                Icone {
+                                    id: iconePao
+                                    nome: modelData.icone
+                                    cor: Estilo.global.textOnAccent
+                                    tamanho: 15
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
                                 }
+
+                                Text {
+                                    id: textoPrecoPao
+
+                                    text: paoPendente ? ("R$ " + parseValor(paoPendente[modelData.chave]).toFixed(2).replace(".", ",")) : ""
+                                    font.pixelSize: Estilo.global.fontSize.xl
+                                    font.family: Estilo.global.fontFamily.title
+                                    color: Estilo.global.textOnAccent
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                // Nome ancorado entre o ícone e o preço (com margem
+                                // garantida) e não numa Row, para nunca "colar" no
+                                // preço quando o nome do pão for mais longo.
+                                Text {
+                                    text: modelData.nome
+                                    font.pixelSize: Estilo.global.fontSize.xl
+                                    font.family: Estilo.global.fontFamily.title
+                                    color: Estilo.global.textOnAccent
+                                    anchors.left: iconePao.right
+                                    anchors.leftMargin: 8
+                                    anchors.right: textoPrecoPao.left
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            background: Rectangle {
+                                radius: Estilo.global.radius.pill
+                                color: btnPao.down ? Qt.darker(modelData.cor, 1.2) : (btnPao.emFoco ? Qt.lighter(modelData.cor, 1.1) : modelData.cor)
+                                border.width: btnPao.emFoco ? Estilo.global.borderWidth.focus : 0
+                                border.color: Estilo.global.textOnAccent
                             }
                         }
                     }
@@ -550,10 +610,18 @@ Page {
             Button {
                 id: btnCancelarPao
 
+                readonly property bool emFoco: popupPao.indiceFoco === tiposPao.length
+
                 text: "Cancelar"
                 padding: Estilo.global.padding.md
-                width: 300
+                width: popupPao.larguraBotao
                 anchors.horizontalCenter: parent.horizontalCenter
+                scale: emFoco ? popupPao.escalaFoco : 1
+                focusPolicy: Qt.NoFocus
+                onHoveredChanged: {
+                    if (hovered)
+                        popupPao.indiceFoco = tiposPao.length;
+                }
                 onClicked: popupPao.close()
 
                 contentItem: Text {
@@ -566,7 +634,9 @@ Page {
 
                 background: Rectangle {
                     radius: Estilo.global.radius.pill
-                    color: parent.down ? Estilo.action.neutral.pressed : (parent.hovered ? Estilo.action.neutral.hover : Estilo.action.neutral.base)
+                    color: btnCancelarPao.down ? Estilo.action.neutral.pressed : (btnCancelarPao.emFoco ? Estilo.action.neutral.hover : Estilo.action.neutral.base)
+                    border.width: btnCancelarPao.emFoco ? Estilo.global.borderWidth.focus : 0
+                    border.color: Estilo.global.textOnAccent
                 }
             }
         }
