@@ -24,6 +24,54 @@ Item {
     // abaixo de 90, onde o ícone e o rótulo deixariam de caber juntos.
     readonly property int ladoCartao: Math.max(90, Math.min(120, Math.floor((width - Estilo.global.spacing.xxl * 2 - 40) / 3)))
 
+    // --- NAVEGAÇÃO POR TECLADO ---
+    // Mesma lógica do popup de categorias (pedidos/Pedido.qml): ← → (e Tab,
+    // Shift+Tab) percorrem os cartões em sequência, ↑ ↓ andam uma linha quando
+    // eles quebram em mais de uma, e Enter (ou espaço) abre o cartão em foco.
+    // O foco de teclado é da página; os cartões só leem indiceFoco.
+    property int indiceFoco: 0
+    readonly property var cartoes: [btnBalcao, btnEntrega, btnSalao]
+    // Quanto o cartão em foco cresce. Sem animação, de propósito: o destaque
+    // tem que estar no lugar novo no mesmo quadro em que a seta foi apertada.
+    readonly property real escalaFoco: 1.2
+
+    function moverFoco(passo) {
+        indiceFoco = (indiceFoco + passo + cartoes.length) % cartoes.length;
+    }
+
+    function moverLinha(sentido) {
+        var destino = indiceFoco + sentido * gradeCartoes.colunas;
+        if (destino >= 0 && destino < cartoes.length)
+            indiceFoco = destino;
+    }
+
+    focus: true
+    Keys.onPressed: function (event) {
+        if (event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier)) || event.key === Qt.Key_Left) {
+            moverFoco(-1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Right) {
+            moverFoco(1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Down) {
+            moverLinha(1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Up) {
+            moverLinha(-1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+            event.accepted = true;
+            // Enter segurado na tela anterior não pode abrir um pedido sozinho.
+            if (!event.isAutoRepeat)
+                cartoes[indiceFoco].clicked();
+        }
+    }
+
+    // "focus: true" sozinho não é suficiente: o StackView assume o controle do
+    // foco ao trocar de página, então é preciso pedir foco de novo quando esta
+    // página vira a atual.
+    StackView.onActivated: forceActiveFocus()
+
     Column {
         // "left/right" em vez de centerIn: com a largura amarrada ao pai, a
         // Flow de baixo sabe quanto espaço tem para decidir se os três
@@ -59,6 +107,8 @@ Item {
         // Qt os descartava com aviso a cada abertura, deixando tudo alinhado
         // à esquerda em vez de centralizado.)
         Flow {
+            id: gradeCartoes
+
             readonly property int colunas: Math.min(3, Responsivo.colunas(parent.width, telaInicio.ladoCartao, Estilo.global.spacing.xxl))
 
             spacing: Estilo.global.spacing.xxl
@@ -69,6 +119,17 @@ Item {
             Button {
                 id: btnBalcao
 
+                readonly property bool emFoco: telaInicio.indiceFoco === 0
+
+                scale: emFoco ? telaInicio.escalaFoco : 1
+                z: emFoco ? 1 : 0
+                // O foco de teclado é da página; o cartão não o pega no
+                // clique, senão as setas parariam.
+                focusPolicy: Qt.NoFocus
+                onHoveredChanged: {
+                    if (hovered)
+                        telaInicio.indiceFoco = 0;
+                }
                 implicitWidth: telaInicio.ladoCartao
                 implicitHeight: telaInicio.ladoCartao
                 padding: Estilo.global.padding.md
@@ -79,8 +140,8 @@ Item {
                 background: Rectangle {
                     id: bgBalcao
 
-                    color: btnBalcao.pressed ? Estilo.orderType.balcao.surfacePressed : (btnBalcao.hovered ? Estilo.orderType.balcao.surfaceHover : Estilo.orderType.balcao.surface)
-                    border.color: btnBalcao.hovered ? Estilo.orderType.balcao.base : Estilo.orderType.balcao.border
+                    color: btnBalcao.pressed ? Estilo.orderType.balcao.surfacePressed : (btnBalcao.emFoco ? Estilo.orderType.balcao.surfaceHover : Estilo.orderType.balcao.surface)
+                    border.color: btnBalcao.emFoco ? Estilo.orderType.balcao.base : Estilo.orderType.balcao.border
                     border.width: Estilo.global.borderWidth.thick
                     radius: Estilo.global.radius.lg
                 }
@@ -111,6 +172,17 @@ Item {
             Button {
                 id: btnEntrega
 
+                readonly property bool emFoco: telaInicio.indiceFoco === 1
+
+                scale: emFoco ? telaInicio.escalaFoco : 1
+                z: emFoco ? 1 : 0
+                // O foco de teclado é da página; o cartão não o pega no
+                // clique, senão as setas parariam.
+                focusPolicy: Qt.NoFocus
+                onHoveredChanged: {
+                    if (hovered)
+                        telaInicio.indiceFoco = 1;
+                }
                 implicitWidth: telaInicio.ladoCartao
                 implicitHeight: telaInicio.ladoCartao
                 padding: Estilo.global.padding.md
@@ -121,8 +193,8 @@ Item {
                 background: Rectangle {
                     id: bgEntrega
 
-                    color: btnEntrega.pressed ? Estilo.orderType.entrega.surfacePressed : (btnEntrega.hovered ? Estilo.orderType.entrega.surfaceHover : Estilo.orderType.entrega.surface)
-                    border.color: btnEntrega.hovered ? Estilo.orderType.entrega.base : Estilo.orderType.entrega.border
+                    color: btnEntrega.pressed ? Estilo.orderType.entrega.surfacePressed : (btnEntrega.emFoco ? Estilo.orderType.entrega.surfaceHover : Estilo.orderType.entrega.surface)
+                    border.color: btnEntrega.emFoco ? Estilo.orderType.entrega.base : Estilo.orderType.entrega.border
                     border.width: Estilo.global.borderWidth.thick
                     radius: Estilo.global.radius.lg
                 }
@@ -153,6 +225,17 @@ Item {
             Button {
                 id: btnSalao
 
+                readonly property bool emFoco: telaInicio.indiceFoco === 2
+
+                scale: emFoco ? telaInicio.escalaFoco : 1
+                z: emFoco ? 1 : 0
+                // O foco de teclado é da página; o cartão não o pega no
+                // clique, senão as setas parariam.
+                focusPolicy: Qt.NoFocus
+                onHoveredChanged: {
+                    if (hovered)
+                        telaInicio.indiceFoco = 2;
+                }
                 implicitWidth: telaInicio.ladoCartao
                 implicitHeight: telaInicio.ladoCartao
                 padding: Estilo.global.padding.md
@@ -163,8 +246,8 @@ Item {
                 background: Rectangle {
                     id: bgSalao
 
-                    color: btnSalao.pressed ? Estilo.orderType.mesa.surfacePressed : (btnSalao.hovered ? Estilo.orderType.mesa.surfaceHover : Estilo.orderType.mesa.surface)
-                    border.color: btnSalao.hovered ? Estilo.orderType.mesa.base : Estilo.orderType.mesa.border
+                    color: btnSalao.pressed ? Estilo.orderType.mesa.surfacePressed : (btnSalao.emFoco ? Estilo.orderType.mesa.surfaceHover : Estilo.orderType.mesa.surface)
+                    border.color: btnSalao.emFoco ? Estilo.orderType.mesa.base : Estilo.orderType.mesa.border
                     border.width: Estilo.global.borderWidth.thick
                     radius: Estilo.global.radius.lg
                 }
