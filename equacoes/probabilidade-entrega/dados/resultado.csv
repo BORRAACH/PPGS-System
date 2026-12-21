@@ -1,0 +1,220 @@
+bairro,minutos,so_pelo_tempo,probabilidade,desvio
+Jardim Russi,1.91,0.9925,0.9925,0.0385
+Centro,1.92,0.9925,0.9925,0.0384
+Loteamento Padre Fogaca,1.96,0.9923,0.9923,0.0389
+Jardim Humaita,2.1,0.9916,0.9916,0.0407
+Jardim Mansur,2.11,0.9916,0.9916,0.0408
+Jardim Santa Cruz,2.24,0.9909,0.9909,0.0424
+Chacara Doutor Hipolito,2.25,0.9908,0.9908,0.0426
+Vila Jose Pedro da Cunha,2.6,0.9886,0.9886,0.0474
+Jardim Eulalia,2.66,0.9882,0.9882,0.0483
+Alto de Sao Joao,2.71,0.9878,0.9878,0.0491
+Vila das Gracas,2.89,0.9864,0.9872,0.0488
+Santa Luzia,2.89,0.9864,0.9864,0.0516
+Jardim Santa Clara,2.95,0.9858,0.9863,0.0512
+Chacara do Visconde,2.99,0.9855,0.9876,0.0464
+Vila Edmundo,3.04,0.985,0.9873,0.0469
+Jardim Morumby,3.22,0.9832,0.9845,0.0533
+Jarim Santa Clara,3.22,0.9832,0.984,0.055
+Jardim Maria Augusta,3.24,0.9829,0.983,0.0579
+Vila Progresso,3.25,0.9828,0.9851,0.0513
+Vila Iapi,3.27,0.9826,0.984,0.0542
+Moncao,3.36,0.9816,0.9839,0.0532
+Vila Jaboticabeiras,3.39,0.9812,0.9813,0.0606
+Alto Sao Pedro,3.43,0.9807,0.9807,0.0615
+Jardim da Amizade,3.48,0.9801,0.9801,0.0624
+Vila Nossa Senhora das Gracas,3.5,0.9798,0.9828,0.0546
+Vila Rica,3.66,0.9776,0.9817,0.0552
+Jardim Neuza Maria,3.68,0.9773,0.9773,0.0666
+Estiva,3.73,0.9765,0.9809,0.0561
+Campos Eliseos,3.76,0.976,0.976,0.0684
+Residencial Paraiso,3.78,0.9757,0.9757,0.0689
+Vila Santa Isabel,3.86,0.9744,0.9787,0.0598
+Alto de Sao Pedro,3.88,0.974,0.974,0.0711
+Vila Sao Carlos,3.88,0.974,0.974,0.0711
+Caixa Dagua,3.89,0.9738,0.9738,0.0714
+Residencial Dalla Rosa,3.92,0.9733,0.9733,0.0721
+Bosque da Saude,3.95,0.9728,0.9728,0.0728
+Belem,3.96,0.9726,0.9726,0.073
+Bosque Flamboyant,3.96,0.9726,0.9757,0.0656
+Vila Marly,4.0,0.9718,0.9773,0.0609
+Jardim das Nacoes,4.03,0.9712,0.9721,0.0727
+Loteamento Dalla Rosa,4.09,0.97,0.97,0.0763
+Granja Daniel,4.11,0.9696,0.972,0.0714
+Vila Sao Jose,4.13,0.9692,0.9697,0.0762
+Vila Aparecida,4.21,0.9674,0.9724,0.0684
+Chacara Guisard,4.22,0.9672,0.9687,0.0764
+Monte Belo,4.23,0.967,0.967,0.0799
+Vila Santa Fe,4.27,0.966,0.9711,0.0702
+Parque Residencial Bom Conselho,4.32,0.9648,0.9649,0.0823
+Parque das Flores,4.33,0.9646,0.9697,0.072
+Jardim Sao Benetido,4.33,0.9646,0.9705,0.0702
+Cristo Redentor,4.41,0.9625,0.9625,0.085
+Residencial de Napoli,4.42,0.9622,0.9622,0.0852
+Jardim dos Estados,4.43,0.962,0.9699,0.0694
+Jardim California,4.45,0.9614,0.9725,0.0636
+Loteamento Fernando Camargo Nogueira,4.46,0.9611,0.9621,0.0846
+Vila Nogueira,4.48,0.9606,0.9698,0.0686
+Jardim Ana Emilia,4.52,0.9594,0.9596,0.088
+Jardim Baronesa,4.52,0.9594,0.9594,0.0882
+Parque Tabaete,4.53,0.9591,0.9655,0.0762
+Vila Sao Jorge,4.57,0.9579,0.9689,0.0686
+Residencial Parque Esperanca,4.61,0.9567,0.9668,0.0719
+Jardim Resende,4.64,0.9557,0.9643,0.076
+Vila Albina,4.66,0.9551,0.9619,0.08
+Vila Sao Geraldo,4.7,0.9538,0.9661,0.0712
+Jardim Columbia,4.82,0.9495,0.9495,0.098
+Terra Nova,4.84,0.9487,0.9487,0.0987
+Jardim Julieta,4.86,0.9479,0.9479,0.0994
+Chacaras Reunidas Brasil,4.91,0.9459,0.9459,0.1011
+Jardim Bela Vista,5.01,0.9417,0.9417,0.1048
+Jardim Mourisco,5.05,0.9399,0.9555,0.0815
+Jardim Canuto Borges,5.05,0.9399,0.9491,0.0918
+Conjunto Urupes,5.05,0.9399,0.9403,0.1057
+Condominio Village,5.17,0.934,0.9371,0.1065
+Recanto dos Coqueirais,5.17,0.934,0.9415,0.1
+Cidade de Deus,5.19,0.933,0.933,0.1118
+Jardim das Hortencias,5.2,0.9325,0.9411,0.0996
+Jardim America,5.22,0.9314,0.9314,0.113
+Jardim do Sol,5.23,0.9309,0.9311,0.1132
+Independencia,5.23,0.9309,0.9309,0.1134
+Imaculada Conceicao,5.25,0.9298,0.9298,0.1143
+Jardim Sonia Maria,5.25,0.9298,0.9298,0.1143
+Parque Santo Antonio,5.3,0.927,0.9513,0.0814
+Jardim Silvia Maria,5.37,0.9229,0.9229,0.1193
+Vila Costa,5.37,0.9229,0.9283,0.112
+Jardim Jaragua,5.45,0.9178,0.9237,0.1152
+Jaragua Novo,5.48,0.9158,0.9232,0.1147
+Conjunto Habitacional Milton Alvarenga Peixoto,5.49,0.9151,0.9231,0.1146
+Jardim Ana Rosa,5.5,0.9145,0.9193,0.119
+Vila Jaboticabeira,5.52,0.9131,0.9132,0.1259
+Vila Elvira,5.53,0.9124,0.9185,0.1188
+Condominio Campos do Conde,5.54,0.9117,0.9238,0.1118
+Santa Ines,5.59,0.9081,0.9246,0.1089
+Cidade Jardim,5.63,0.9051,0.9051,0.1311
+Chacara Santa Luzia,5.63,0.9051,0.9051,0.131
+Jardim Paulista,5.68,0.9012,0.9012,0.1334
+Parque Sao Luiz,5.69,0.9004,0.9348,0.0926
+Jardim Sao Cristovao,5.7,0.8996,0.9048,0.1285
+Vila Prosperidade,5.73,0.8971,0.9015,0.1309
+Parque Sabara,5.81,0.8903,0.9277,0.0974
+Jardim Isabel,5.81,0.8903,0.9214,0.1048
+Jardim Santa Catarina,5.84,0.8876,0.8926,0.1359
+Parque Sao Luis,5.89,0.883,0.9178,0.1062
+Parque Taubateguassu,5.9,0.8821,0.8867,0.1395
+Jardim das Bandeiras,5.93,0.8792,0.8861,0.1387
+Areao,5.95,0.8772,0.9197,0.1019
+Conjunto Residencial Sao Goncalo,5.95,0.8772,0.8772,0.1468
+Shalon,5.97,0.8752,0.8767,0.1463
+Parque Bandeirante,5.99,0.8732,0.8772,0.1449
+Parque Paduam,6.01,0.8712,0.8712,0.1498
+Residencial Recanto Verde,6.01,0.8712,0.87,0.1503
+Jardim Garcez,6.02,0.8701,0.9117,0.1082
+Jardim de Alah,6.09,0.8627,0.861,0.1546
+Parque Paduan,6.13,0.8582,0.8583,0.1559
+Parque Tres Marias,6.15,0.856,0.856,0.157
+Jardim Independencia,6.15,0.856,0.8549,0.1574
+Parque Bandeirantes,6.15,0.856,0.8615,0.1521
+Parque Ipanema,6.2,0.8502,0.8584,0.1524
+Parque Urupes,6.21,0.849,0.8539,0.1558
+Jardim das Americas,6.29,0.8392,0.8932,0.1166
+Residencal Independencia,6.29,0.8392,0.8379,0.1647
+Esplanada Santa Terezinha,6.31,0.8367,0.8686,0.1383
+Parque Arco Iris,6.39,0.8263,0.8786,0.1259
+Agua Quente,6.4,0.825,0.8269,0.1685
+Loteamento Rancho Grande,6.42,0.8223,0.853,0.1465
+Parque Aeroporto,6.5,0.8111,0.8136,0.1732
+Morada do Vale,6.58,0.7995,0.7995,0.179
+Esplanada Independencia,6.61,0.795,0.794,0.1807
+Parque Sao Cristovao,6.65,0.7889,0.7976,0.1767
+Bairro do Itaim,6.77,0.7699,0.7699,0.1882
+Residencial Bardan,6.83,0.76,0.7621,0.1897
+Parque Planalto,6.86,0.7549,0.7641,0.187
+Residencial Independencia,6.89,0.7498,0.7459,0.1943
+Portal da Mantiqueira,6.9,0.748,0.7472,0.1941
+Barranco,6.93,0.7428,0.7522,0.1902
+Bairro Itaim,6.94,0.7411,0.7411,0.1959
+Conjunto Habitacional Taubate D,6.97,0.7358,0.772,0.1767
+Loteamento Vila Olimpia,6.99,0.7322,0.735,0.1965
+Vila dos Comerciarios II,7.07,0.7177,0.7518,0.1834
+Avenida do Barranco,7.08,0.7159,0.7179,0.2007
+Vila Comerciarios 2,7.13,0.7066,0.7319,0.191
+Chacaras Catagua,7.21,0.6913,0.6913,0.2066
+Morada dos Nobres,7.26,0.6816,0.6816,0.2083
+Vila Bela,7.28,0.6777,0.679,0.2084
+Parque Piratininga,7.36,0.6618,0.6624,0.2113
+Chacara Belo Horizonte,7.45,0.6436,0.6436,0.2142
+Una,7.47,0.6395,0.6395,0.2147
+Residencial Sitio Santo Antonio,7.48,0.6374,0.6374,0.215
+Jardim Gurilandia,7.53,0.627,0.6274,0.2161
+Chacara Sao Silvestre,7.56,0.6208,0.6208,0.217
+Esplanada Santa Helena,7.59,0.6145,0.6255,0.2139
+Vila dos Comerciarios I,7.59,0.6145,0.6153,0.2174
+Chacara Sao Manoel,7.65,0.6018,0.6018,0.2189
+Catagua,7.67,0.5975,0.5975,0.2193
+Residencial Tecoara,7.71,0.5889,0.5946,0.2184
+Residencial San Marino,7.77,0.576,0.576,0.221
+Quinta das Palmeiras,7.84,0.5607,0.5607,0.222
+Chacara das Flores,7.92,0.5432,0.5432,0.2228
+Parque Vera Cruz,7.93,0.541,0.5898,0.2102
+Parque Senhor do Bonfim,8.05,0.5145,0.4333,0.2067
+Jardim Continental I,8.05,0.5145,0.5145,0.2235
+Vista Alegre,8.1,0.5034,0.4281,0.2072
+Residencial Santa Isabel,8.25,0.47,0.498,0.2188
+Granjas Rurais Reunidas Sao Judas Tadeu,8.29,0.4611,0.4611,0.2229
+Bonfim,8.35,0.4477,0.2839,0.1668
+Parque Senhor Bonfim,8.36,0.4455,0.3829,0.2044
+Sao Goncalo,8.74,0.3626,0.3626,0.215
+Jardim Continental II,8.76,0.3583,0.3583,0.2144
+Estrada do Barreiro,8.79,0.352,0.352,0.2136
+Sao Goncalo II,8.85,0.3394,0.3394,0.2118
+Itapecerica,8.9,0.3291,0.3291,0.2101
+Condominio Cirela,8.99,0.3107,0.3107,0.207
+Jardim Marlene Miranda,9.08,0.2928,0.2928,0.2035
+Jardim dos Passaros,9.11,0.287,0.2016,0.1551
+Bairro do Pinhao,9.17,0.2754,0.1937,0.1528
+Quinta das Frutas,9.23,0.2641,0.2641,0.1971
+Residencial Estoril,9.26,0.2586,0.2585,0.1958
+Reserva Altos do Catagua,9.42,0.23,0.23,0.1882
+Condominio Agata,9.47,0.2215,0.2215,0.1857
+Rodovia Osvaldo Cruz Km 6,9.65,0.1927,0.1927,0.1764
+Barreiro,9.83,0.1667,0.1667,0.1667
+Chacara Sao Felix,9.83,0.1667,0.1667,0.1667
+Chacara Florida,9.83,0.1667,0.1162,0.1234
+Residencial Novo Horizonte,9.85,0.164,0.0421,0.0493
+Residencial Jade,9.91,0.1562,0.1562,0.1623
+Vale dos Cristais,9.91,0.1562,0.1562,0.1623
+Residencial Antares,9.92,0.1549,0.1319,0.1417
+Jardim Oasis,9.93,0.1536,0.0605,0.0714
+Quinta dos Eucaliptos,10.06,0.1379,0.1379,0.1542
+Baraceia,10.14,0.1289,0.1289,0.1499
+Cecap,10.2,0.1226,0.0,0.0
+Cecap II,10.22,0.1206,0.0,0.0
+Granja Bela Vista,10.28,0.1146,0.0872,0.1128
+Distrito Industrial Piracangagua,10.37,0.1063,0.0229,0.0338
+Cecap I,10.37,0.1063,0.0,0.0
+Quiririm,10.38,0.1054,0.0341,0.0496
+Chacaras Florida,10.47,0.0978,0.0533,0.0778
+Distrito Industrial,10.53,0.093,0.093,0.1299
+Cecap III,10.85,0.0717,0.0,0.0
+Pinhao,10.93,0.0673,0.046,0.08
+Recanto das Seriemas,11.32,0.05,0.05,0.0974
+Campo,11.51,0.0435,0.0435,0.0912
+Bairros dos Remedios,11.65,0.0394,0.0394,0.087
+Jardim Santa Tereza,12.02,0.0305,0.0274,0.07
+Mato Cumprido,12.28,0.0256,0.0256,0.0707
+Estrada Antonio de Angelis,12.6,0.0208,0.0208,0.0639
+Piracangua,13.56,0.0115,0.0115,0.0477
+Chacaras Ingrid,16.25,0.0024,0.0024,0.0219
+Taubate,16.76,0.0018,0.0018,0.019
+Vila Velha 2,18.73,0.0006,0.0006,0.011
+Mangalo,22.45,0.0001,0.0001,0.004
+Registro,22.61,0.0001,0.0001,0.0038
+Estradas das Caieiras,24.39,0.0,0.0,0.0024
+Bairro do Taboao,24.89,0.0,0.0,0.0021
+Estrada Sabor do Campo,25.15,0.0,0.0,0.0019
+Caieiras,25.26,0.0,0.0,0.0019
+Taboao,28.33,0.0,0.0,0.0008
+Bairro do Laranjal,28.8,0.0,0.0,0.0007
+Pouso Frio,30.64,0.0,0.0,0.0005
+Ribeirao das Almas,33.51,0.0,0.0,0.0002

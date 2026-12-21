@@ -1,0 +1,469 @@
+% Os números citados com \v... e as tabelas vêm de gerar.py. Ver equacoes/README.md.
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[margin=25mm]{geometry}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\newtcolorbox{quadro}[1]{colback=blue!4,colframe=blue!4,coltitle=black,fonttitle=\bfseries\small,title={#1}}
+\input{tabelas/valores}
+
+\title{A probabilidade de aceitar uma entrega}
+\author{PPGS System -- modelagem das equações}
+\date{20 de dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A pizzaria não tem um raio de entrega. Quem atende decide caso a caso, pensando em quanto tempo o motoboy ficaria fora. Este documento mostra, passo a passo, como essa decisão virou uma equação que dá a cada bairro uma probabilidade de a entrega ser aceita. A equação parte do tempo de viagem, aprende com as entregas e recusas registradas no sistema e com a lista de bairros em que nunca se entrega, e leva em conta os bairros vizinhos.
+
+Os resultados mostrados usam um \textbf{exemplo}, com quatro bairros atendidos e o Cecap na lista ``nunca''. Eles explicam a conta, mas ainda não descrevem a pizzaria: para isso faltam a lista completa e o histórico real.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{O problema}\label{sec:problema}
+
+A regra usada no balcão é simples de dizer e difícil de escrever: não se entrega quando o motoboy ficaria tempo demais fora da pizzaria. Há bairros em que sempre se entrega, como Estiva, Areão, Jardim Garcez e Jardim Califórnia. Há outros, como o Cecap, em que normalmente não. Entre os dois grupos a resposta depende de quem atende e do dia.
+
+A primeira ideia seria medir a distância até o bairro recusado mais próximo e traçar um círculo. Ela falha por dois motivos:
+
+\begin{itemize}
+\item \textbf{Distância não é tempo.} Na Figura~\ref{fig:distancia}, \vRapidoNome{} e \vLentoNome{} estão quase à mesma distância em linha reta (\vRapidoKm{} e \vLentoKm{} km), mas um fica a \vRapidoMin{} e o outro a \vLentoMin{} minutos de carro.
+\item \textbf{Os recusados não formam um círculo.} Alguns estão mais perto do que outros que são aceitos. Um raio erra de um lado ou do outro, e trata um palpite como se fosse certeza.
+\end{itemize}
+
+Por isso a pergunta deixa de ser ``está dentro do raio?'' e passa a ser: \textbf{com o que já se sabe, qual é a chance de esta entrega ser aceita?}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{figuras/distancia-tempo}
+\caption{Cada ponto é um bairro com pelo menos 20 casas. Em laranja, dois bairros a cerca de 4 km com tempos bem diferentes.}
+\label{fig:distancia}
+\end{figure}
+
+\section{Os dados}\label{sec:dados}
+
+\begin{table}[htbp]
+\centering
+\caption{De onde vem cada informação.}
+\label{tab:fontes}
+\begin{tabular}{p{34mm}p{50mm}p{52mm}}
+\toprule
+Informação & Fonte & Para que serve \\
+\midrule
+Casas de cada bairro & Cadastro de endereços do Censo 2022, do IBGE \cite{ibge} & Posição do bairro e casas sorteadas \\
+Ruas e velocidades & OpenStreetMap \cite{osm} & Minutos de carro \\
+Entregas e taxas & Histórico do PPGS System & Evidência de que se aceita \\
+Recusas & Botão ``Não entregamos aí'' & Evidência de que se recusa \\
+Lista ``nunca'' & Escolhida pela pizzaria & Recusa certa \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O cálculo cobre \vBairros{} bairros e \vCasas{} endereços de Taubaté. O tempo $t$ de um bairro é medido assim: escolhem-se até 60 casas dele, calcula-se o caminho mais rápido até cada uma pelo algoritmo de Dijkstra \cite{dijkstra} sobre o mapa de ruas, e fica-se com a mediana. A mediana evita que uma casa isolada no fim de uma estrada represente o bairro inteiro.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.84\linewidth]{figuras/mapa-tempo}
+\caption{Minutos de carro até cada bairro. O X marca os bairros postos na lista ``nunca'' do exemplo. Ruas: © contribuidores do OpenStreetMap.}
+\label{fig:mapatempo}
+\end{figure}
+
+\begin{quadro}{O ponto de partida deste documento é aproximado}
+A cruz da Figura~\ref{fig:mapatempo} não é o endereço da pizzaria. É o ponto que o sistema estimou pela conexão de internet do computador em que os números foram gerados. Com o endereço certo definido no sistema, todos os tempos e probabilidades daqui mudam.
+\end{quadro}
+
+\subsection{O exemplo usado}
+
+Os quatro bairros atendidos entram com uma entrega recente cada um. Os quatro cadastros do Cecap (Cecap, I, II e III) entram como ``nunca''. As colunas $a$, $r$ e $f$ da Tabela~\ref{tab:evidencias} são explicadas nas seções~\ref{sec:ajuste} e~\ref{sec:evidencia}.
+
+\begin{table}[htbp]
+\centering
+\caption{O que o modelo sabe no exemplo. Todos os outros bairros entram sem informação.}
+\label{tab:evidencias}
+\input{tabelas/evidencias}
+\end{table}
+
+\section{A equação inteira}\label{sec:inteira}
+
+A probabilidade $p(b)$ de aceitar uma entrega no bairro $b$ é uma média ponderada entre o que o tempo de viagem sugere e o que já aconteceu ali e por perto:
+
+\begin{equation}\label{eq:final}
+p(b) = \frac{K \, p_0(t_b) + \sum_{j} v_{bj} \, a_j}{K + \sum_{j} v_{bj} \, (a_j + r_j)}
+\end{equation}
+
+\begin{itemize}
+\item $p_0(t_b)$ é a chance estimada só pelo tempo de viagem $t_b$ (passos 1 e 2);
+\item $a_j$ e $r_j$ são a evidência de aceite e de recusa do bairro $j$ (passo 3);
+\item $v_{bj}$ diz quanto o bairro $j$ informa sobre o bairro $b$ (passo 4);
+\item $K = 4$ é quanto vale a opinião do tempo, medida em entregas (passo 5).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\linewidth]{figuras/caminho}
+\caption{O caminho da conta. Em cinza, os dados e a resposta; em azul, os cinco passos.}
+\label{fig:caminho}
+\end{figure}
+
+Com poucos registros manda o termo $K \, p_0$. Conforme o histórico cresce, as somas crescem e ele passa a mandar.
+
+\section{Passo 1: do tempo à chance}\label{sec:logistica}
+
+Procura-se uma função que receba minutos e devolva uma probabilidade. Ela precisa ficar entre 0 e 1, cair quando o tempo aumenta e cair aos poucos, sem degrau. Uma reta não serve, porque passa de 1 e fica abaixo de 0.
+
+A saída clássica é trabalhar com a \emph{razão de chances} $p/(1-p)$, quantos ``sim'' há para cada ``não''. O logaritmo dela vai de $-\infty$ a $+\infty$, então pode ser uma reta. Escrevendo essa reta com dois números que têm significado para a pizzaria:
+
+\begin{equation}\label{eq:logito}
+\ln \frac{p}{1-p} = \frac{T - t}{S}
+\end{equation}
+
+Isolando $p$, chega-se à curva logística, a base da regressão logística \cite{cox}:
+
+\begin{equation}\label{eq:logistica}
+\sigma(t; T, S) = \frac{1}{1 + e^{(t - T)/S}}
+\end{equation}
+
+\begin{itemize}
+\item $T$ é o tempo em que a chance é de 50\%: com $t = T$ o expoente é zero e $\sigma = 1/2$.
+\item $S$ diz se a passagem do ``sim'' para o ``não'' é brusca ou gradual. A $S$ minutos antes de $T$ a chance é de 73\%; a $S$ minutos depois, de 27\%.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/logistica}
+\caption{A curva logística com $T = 10$ minutos. Quanto menor o $S$, mais ela se parece com um raio fixo.}
+\label{fig:logistica}
+\end{figure}
+
+\section{Passo 2: aprender a curva com os bairros}\label{sec:ajuste}
+
+Ninguém digita $T$ e $S$. Eles são deduzidos dos bairros conhecidos, em quatro movimentos.
+
+\subsection{Cada bairro é um voto}
+
+Um bairro com centenas de entregas não deve decidir a curva sozinho. Por isso cada bairro vale no máximo um voto, e quem tem pouca evidência vota mais fraco:
+
+\begin{equation}\label{eq:voto}
+f_j = \frac{a_j + r_j}{a_j + r_j + 1}
+\end{equation}
+
+O voto é dividido entre o aceite, $f_j^{+} = f_j \, a_j/(a_j + r_j)$, e a recusa, $f_j^{-} = f_j \, r_j/(a_j + r_j)$. No exemplo, um bairro com uma entrega vota com força \vForcaSim{}, e um da lista ``nunca'', com \vForcaNao{}.
+
+\subsection{Os dois grupos são equilibrados}
+
+A pizzaria terá dezenas de bairros atendidos e poucos recusados. Sem correção, os primeiros abafariam os segundos, um problema conhecido quando um dos resultados é raro \cite{king}. O grupo que soma menos votos é então reforçado até empatar com o outro, com um limite de 8 vezes:
+
+\begin{equation}\label{eq:equilibrio}
+\omega^{+} = \min\left( \max\left( \frac{\sum_j f_j^{-}}{\sum_j f_j^{+}}, 1 \right), \, 8 \right)
+\qquad
+\omega^{-} = \min\left( \max\left( \frac{\sum_j f_j^{+}}{\sum_j f_j^{-}}, 1 \right), \, 8 \right)
+\end{equation}
+
+No exemplo, os aceites somam \vSomaSim{} votos e as recusas, \vSomaNao{}. Logo $\omega^{+} = \vPesoSim$ e $\omega^{-} = \vPesoNao$.
+
+\subsection{Cada curva recebe uma nota}
+
+Testam-se \vCurvas{} curvas: $T$ de 1 a 40 minutos, de meio em meio, com $S$ igual a 0,4, 0,6, 0,9, 1,3 ou 1,9 minuto. A nota de cada uma mede o quanto ela explica os votos e o quanto é razoável antes de qualquer dado:
+
+\begin{equation}\label{eq:nota}
+\ln W(T,S) = -\frac{1}{2} \left( \frac{T - 12}{6} \right)^2 + \sum_j \left[ \omega^{+} f_j^{+} \ln \sigma_j + \omega^{-} f_j^{-} \ln (1 - \sigma_j) \right]
+\end{equation}
+
+com $\sigma_j = \sigma(t_j; T, S)$. O primeiro termo é a \emph{distribuição a priori}: sem dado nenhum, supõe-se um $T$ perto de 12 minutos, com bastante dúvida. Uma suposição fraca como essa impede que poucos dados levem a curvas absurdas \cite{gelmanprior}. O segundo termo é a log-verossimilhança da regressão logística, com os pesos acima.
+
+\subsection{A resposta é a média das curvas}
+
+Em vez de ficar só com a curva de maior nota, usa-se a média de todas, cada uma com peso proporcional a $W$. É a ideia da média bayesiana de modelos \cite{hoeting}: se várias curvas explicam bem os dados, a dúvida entre elas aparece no resultado.
+
+\begin{equation}\label{eq:media}
+p_0(t) = \frac{\sum_{T,S} W(T,S) \, \sigma(t; T, S)}{\sum_{T,S} W(T,S)}
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\linewidth]{figuras/posterior-t}
+\caption{O que se acredita sobre $T$ antes e depois dos oito bairros do exemplo. A média passa de \vTantes{} para \vT{} minutos e a dúvida diminui muito.}
+\label{fig:posterior}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.84\linewidth]{figuras/curva-ajustada}
+\caption{A curva $p_0(t)$ do exemplo. Ela se encaixa entre os bairros atendidos e os da lista ``nunca''.}
+\label{fig:ajustada}
+\end{figure}
+
+\section{Passo 3: quanto vale cada registro}\label{sec:evidencia}
+
+As entregas e recusas não são contadas uma a uma. Antes, passam por dois ajustes.
+
+\textbf{Idade.} A pizzaria muda: entra um motoboy, muda o trânsito. Um registro de $d$ dias atrás vale metade a cada 180 dias. Esquecer aos poucos o que é antigo é o modo usual de acompanhar um comportamento que muda \cite{gama}.
+
+\begin{equation}\label{eq:idade}
+w(d) = 2^{-d/180}
+\end{equation}
+
+\textbf{Saturação.} A centésima entrega num bairro ensina menos do que a terceira. Se $A$ e $R$ são as somas dos pesos das entregas e das recusas, o total é limitado sem mudar a proporção entre elas:
+
+\begin{equation}\label{eq:saturacao}
+a = A \, \frac{12}{12 + A + R}
+\qquad
+r = R \, \frac{12}{12 + A + R}
+\end{equation}
+
+Um bairro com taxa cadastrada conta como uma entrega, mesmo sem histórico. Um bairro da lista ``nunca'' recebe 8 recusas e tem as entregas ignoradas. Assim, uma entrega recente vira $a = 12/13 = \vEvSim$, e um ``nunca'' vira $r = 8 \cdot 12/20 = \vEvNao$.
+
+\begin{table}[htbp]
+\centering
+\caption{Valores dos três pesos dos passos 3 e 4.}
+\label{tab:pesos}
+\begin{tabular}{rrrrrr}
+\toprule
+Idade (dias) & Peso $w$ & Registros & Evidência & Distância (km) & Peso $v$ \\
+\midrule
+0 & 1,00 & 1 & 0,92 & 0 & 1,00 \\
+90 & 0,71 & 3 & 2,40 & 0,35 & 0,88 \\
+180 & 0,50 & 12 & 6,00 & 0,7 & 0,61 \\
+365 & 0,25 & 100 & 10,71 & 1 & 0,36 \\
+730 & 0,06 & sem limite & 12,00 & 2 & 0,02 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\linewidth]{figuras/pesos}
+\caption{Da esquerda para a direita: o peso do vizinho, o peso da idade e a saturação.}
+\label{fig:pesos}
+\end{figure}
+
+\section{Passo 4: o que um bairro diz do vizinho}\label{sec:vizinhanca}
+
+Só o tempo não distingue dois bairros a 10 minutos em direções opostas. A diferença vem da vizinhança: se não se entrega no Cecap, é provável que também não se entregue ao lado dele. É a chamada primeira lei da geografia, segundo a qual coisas próximas se parecem mais do que coisas distantes \cite{tobler}.
+
+O peso do vizinho cai com a distância em linha reta $d_{bj}$ entre os centros dos dois bairros:
+
+\begin{equation}\label{eq:vizinho}
+v_{bj} = \exp\left( -\frac{d_{bj}^2}{2 \, \ell^2} \right)
+\qquad
+\ell = 0{,}7 \ \text{km}
+\end{equation}
+
+O próprio bairro tem peso 1. Ponderar observações por uma função da distância é a base da regressão por núcleo \cite{nadaraya}. Usar esse peso para repartir evidência entre distribuições Beta vizinhas, como no próximo passo, é o que fazem os processos Beta correlacionados \cite{goetschalckx}.
+
+\section{Passo 5: juntar tudo}\label{sec:beta}
+
+Aceitar ou recusar é um resultado de dois valores, e a distribuição Beta é a forma natural de descrever o que se sabe sobre a chance de um deles \cite{bda}. Ela tem dois números, $\alpha$ e $\beta$, que funcionam como contagens de ``sim'' e de ``não''. A conta começa com a opinião do passo 2 valendo $K$ entregas:
+
+\begin{equation}\label{eq:priori}
+\alpha_0 = K \, p_0(t_b)
+\qquad
+\beta_0 = K \, (1 - p_0(t_b))
+\end{equation}
+
+Para atualizar uma Beta, somam-se os ``sim'' a $\alpha$ e os ``não'' a $\beta$. Aqui cada registro entra com o peso do vizinho:
+
+\begin{equation}\label{eq:atualiza}
+\alpha = \alpha_0 + \sum_j v_{bj} \, a_j
+\qquad
+\beta = \beta_0 + \sum_j v_{bj} \, r_j
+\end{equation}
+
+A média de uma Beta é $\alpha/(\alpha + \beta)$. Substituindo, $\alpha_0 + \beta_0 = K$ e volta-se à equação~\eqref{eq:final}. O desvio-padrão diz o quanto confiar no resultado:
+
+\begin{equation}\label{eq:desvio}
+\text{desvio} = \sqrt{\frac{p \, (1 - p)}{\alpha + \beta + 1}}
+\end{equation}
+
+Um bairro da lista ``nunca'' não passa por essa conta: sua probabilidade é zero, por decisão da pizzaria.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\linewidth]{figuras/beta}
+\caption{Densidade da Beta em dois bairros do exemplo. No Areão, com entrega ali e perto, a chance se concentra no alto. Em São Gonçalo, sem registro por perto, a curva é larga: \vSgP{} com desvio de \vSgDesvio{}. O eixo vertical foi cortado em 10.}
+\label{fig:beta}
+\end{figure}
+
+\section{Uma conta completa: o Areão}\label{sec:areao}
+
+\begin{enumerate}
+\item \textbf{Tempo.} O Areão fica a \vAreaoTempo{} minutos. Pela curva do passo 2, $p_0 = \vAreaoPzero$.
+\item \textbf{Evidência.} Ele tem uma entrega, que vale \vEvSim{}. O Jardim Garcez, a \vGarcezKm{} km, e o Jardim Califórnia também têm, e contam conforme a distância.
+\item \textbf{Soma.} A Tabela~\ref{tab:areao} mostra cada parcela de $\alpha$ e $\beta$.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{As parcelas do Areão.}
+\label{tab:areao}
+\input{tabelas/conta-areao}
+\end{table}
+
+\begin{equation}\label{eq:areao}
+p = \frac{\vAreaoAlfa}{\vAreaoAlfa + \vAreaoBeta} = \vAreaoP
+\qquad
+\text{desvio} = \sqrt{\frac{\vAreaoP \cdot (1 - \vAreaoP)}{\vAreaoSoma + 1}} = \vAreaoDesvio
+\end{equation}
+
+A chance de aceitar sobe de 88\%, só pelo tempo, para 92\% com a evidência.
+
+\section{Da probabilidade à resposta do site}\label{sec:decisao}
+
+O site não mostra a probabilidade ao cliente. Ele a usa para escolher uma de três respostas. Em classificação, deixar os casos duvidosos para uma pessoa se chama \emph{opção de rejeição} \cite{chow}; aqui, quem decide a dúvida é o atendente.
+
+\begin{table}[htbp]
+\centering
+\caption{A regra de decisão.}
+\label{tab:decisao}
+\begin{tabular}{lll}
+\toprule
+Situação do bairro & $p \geq 0{,}15$ & $p < 0{,}15$ \\
+\midrule
+Com taxa cadastrada & Entrega, com a taxa & Taxa a confirmar \\
+Sem taxa cadastrada & Taxa a confirmar & Não entrega \\
+Na lista ``nunca'' & Não entrega & Não entrega \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O limite é baixo porque os dois erros têm custos diferentes. Seja $c_v$ o custo de perder uma venda que seria aceita e $c_m$ o de uma mensagem de confirmação. Recusar sozinho só compensa quando a perda esperada é menor que o custo de perguntar:
+
+\begin{equation}\label{eq:limiar}
+p \, c_v < c_m \quad \Rightarrow \quad p < \frac{c_m}{c_v}
+\end{equation}
+
+Um limite de 15\% equivale a dizer que uma venda perdida custa quase sete vezes uma mensagem. É uma escolha de negócio, e pode ser mudada.
+
+Há dois casos especiais. Um bairro que o sistema não localiza no mapa começa com $p_0 = 0{,}5$, e um sem caminho por rua, com $p_0 = 0$.
+
+\section{Resultado no exemplo}\label{sec:resultado}
+
+A Tabela~\ref{tab:resultado} e a Figura~\ref{fig:chance} trazem treze bairros, e a Figura~\ref{fig:mapachance}, a cidade toda. O Quiririm mostra o efeito da vizinhança. Pelo tempo, \vQuiririmMin{} minutos, teria 11\% de chance. Como fica ao lado do Cecap, cai para \vQuiririmP{}. Ninguém precisou colocá-lo na lista.
+
+\begin{table}[htbp]
+\centering
+\caption{Treze bairros no exemplo. A coluna $\pm$ é o desvio-padrão da equação~\eqref{eq:desvio}.}
+\label{tab:resultado}
+\input{tabelas/resultado}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{figuras/chance-bairros}
+\caption{A probabilidade final dos mesmos bairros.}
+\label{fig:chance}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.84\linewidth]{figuras/mapa-chance}
+\caption{A probabilidade em todos os bairros. A área de entrega não é um círculo: ela acompanha as ruas e recua perto do Cecap. Ruas: © contribuidores do OpenStreetMap.}
+\label{fig:mapachance}
+\end{figure}
+
+\section{Teste com pizzarias simuladas}\label{sec:simulacao}
+
+Sem histórico real, não dá para medir o acerto na pizzaria de verdade. O que se pode testar é se o método recupera uma regra conhecida. Foram inventadas 80 pizzarias sobre o mapa de Taubaté. Cada uma tem um limite de tempo próprio, de 6 a 11 minutos, e cinco regiões em que aceita mais ou menos do que o tempo sugere. Em \vLojas{} delas sobrou algum bairro para a lista ``nunca'', e só essas entram na conta.
+
+O modelo vê apenas pedidos sorteados e a lista. A comparação é com a ideia do raio: recusar tudo que fica tão longe, em minutos, quanto o ``nunca'' mais próximo. O \textbf{erro} é a parcela dos endereços em que o método e a regra verdadeira ficam em lados opostos de 50\%.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{figuras/simulacao}
+\caption{Erro médio, em \% dos endereços, nas pizzarias simuladas.}
+\label{fig:simulacao}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Resultado da simulação. Brier é a média do quadrado da diferença entre a probabilidade do modelo e a verdadeira, inspirada no índice de mesmo nome \cite{brier}; quanto menor, melhor. A última coluna é a parcela dos endereços que o modelo recusaria sozinho e que a pizzaria aceitaria.}
+\label{tab:simulacao}
+\input{tabelas/simulacao}
+\end{table}
+
+\begin{itemize}
+\item Só com a lista ``nunca'', o modelo \textbf{empata} com o raio: \vErroZero{} contra \vErroRaio{}.
+\item Com 30 pedidos, o erro cai para perto da metade.
+\item Mais pedidos sem anotar as recusas \textbf{piora} o resultado: com 1800 pedidos e só 10\% das recusas anotadas, o erro volta a \vErroMil{}. O sistema vê os ``sim'' e não vê os ``não'', um viés de seleção \cite{heckman}. Com metade anotada, cai para \vErroMeia{}.
+\item A recusa automática quase nunca erra, que era o objetivo do limite baixo.
+\end{itemize}
+
+\begin{quadro}{O que o teste não prova}
+A regra das pizzarias inventadas foi escrita no mesmo formato do modelo, com limite de tempo e efeito de região, o que o favorece. Os números servem para comparar situações, não para prever o acerto na pizzaria real.
+\end{quadro}
+
+\subsection{E se as constantes fossem outras?}
+
+A Tabela~\ref{tab:sensibilidade} repete a simulação mudando uma constante por vez.
+
+\begin{table}[htbp]
+\centering
+\caption{Uma constante mudada por vez, com 300 pedidos e 10\% das recusas anotadas. Em negrito, o valor em uso. $C$ é o limite da saturação e $N$, o peso de um ``nunca''.}
+\label{tab:sensibilidade}
+\input{tabelas/sensibilidade}
+\end{table}
+
+O limite da saturação e o peso do ``nunca'' mudam pouco o resultado. Um $K$ maior ou um alcance $\ell$ menor errariam um pouco menos nesta simulação. Os valores foram mantidos, porque ajustá-los a cidades inventadas seria otimizar para o teste. Com alguns meses de histórico real, a escolha pode ser refeita.
+
+\section{As constantes do modelo}\label{sec:constantes}
+
+A curva do tempo é aprendida dos dados. Os valores da Tabela~\ref{tab:constantes}, não: foram escolhidos, e podem ser mudados no código.
+
+\begin{table}[htbp]
+\centering
+\caption{As constantes em uso. Os nomes são os de \texttt{services/probabilidadeEntrega.py}.}
+\label{tab:constantes}
+\begin{tabular}{p{38mm}p{24mm}p{74mm}}
+\toprule
+Nome no código & Valor & Significado \\
+\midrule
+\texttt{K} & 4 & Quantas entregas vale a opinião do tempo \\
+\texttt{SATURACAO} & 12 & Máximo de evidência de um bairro \\
+\texttt{MEIA\_VIDA\_DIAS} & 180 dias & Tempo para um registro valer metade \\
+\texttt{ALCANCE\_KM} & 0,7 km & Até onde um bairro fala pelo vizinho \\
+\texttt{PESO\_NUNCA} & 8 & Quantas recusas vale estar na lista \\
+\texttt{LIMIAR\_RECUSA} & 0,15 & Abaixo disto o site recusa sozinho \\
+\texttt{\_T\_INICIAL}, \texttt{\_T\_DESVIO} & 12 e 6 min & Suposição sobre $T$ antes dos dados \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Limitações}\label{sec:limitacoes}
+
+\begin{itemize}
+\item \textbf{As recusas precisam ser anotadas.} Sem elas o modelo fica otimista demais, como mostra a simulação. Os botões ``Não entregamos aí'' e a lista ``nunca'' existem para isso.
+\item \textbf{O mesmo registro conta duas vezes.} Ele ajuda a ajustar a curva e depois entra na soma do passo 5. É uma aproximação, que torna o desvio um pouco menor do que deveria ser.
+\item \textbf{O tempo é de rua livre.} Ele não conhece trânsito, chuva nem quantos pedidos já estão na fila.
+\item \textbf{O bairro é tratado como um ponto.} Num bairro grande, uma ponta pode ser bem mais longe que a outra.
+\item \textbf{A hora não entra na conta.} Um pedido às 19h e outro às 23h30 recebem a mesma resposta.
+\end{itemize}
+
+\begin{thebibliography}{99}
+\bibitem{ibge} IBGE. \emph{Censo Demográfico 2022: Coordenadas Geográficas dos Endereços}. Nota metodológica n. 01. Rio de Janeiro: IBGE, 2024. \url{https://biblioteca.ibge.gov.br/visualizacao/livros/liv102063.pdf}
+\bibitem{osm} OpenStreetMap. \emph{Dados do mapa}, sob a licença ODbL. \url{https://www.openstreetmap.org/copyright}
+\bibitem{dijkstra} Dijkstra, E. W. A note on two problems in connexion with graphs. \emph{Numerische Mathematik}, v. 1, p. 269--271, 1959. \url{https://doi.org/10.1007/BF01386390}
+\bibitem{cox} Cox, D. R. The regression analysis of binary sequences. \emph{Journal of the Royal Statistical Society: Series B}, v. 20, n. 2, p. 215--232, 1958. \url{https://doi.org/10.1111/j.2517-6161.1958.tb00292.x}
+\bibitem{king} King, G.; Zeng, L. Logistic regression in rare events data. \emph{Political Analysis}, v. 9, n. 2, p. 137--163, 2001. \url{https://doi.org/10.1093/oxfordjournals.pan.a004868}
+\bibitem{gelmanprior} Gelman, A.; Jakulin, A.; Pittau, M. G.; Su, Y.-S. A weakly informative default prior distribution for logistic and other regression models. \emph{The Annals of Applied Statistics}, v. 2, n. 4, p. 1360--1383, 2008. \url{https://doi.org/10.1214/08-AOAS191}
+\bibitem{hoeting} Hoeting, J. A.; Madigan, D.; Raftery, A. E.; Volinsky, C. T. Bayesian model averaging: a tutorial. \emph{Statistical Science}, v. 14, n. 4, p. 382--417, 1999. \url{https://doi.org/10.1214/ss/1009212519}
+\bibitem{gama} Gama, J.; Žliobaitė, I.; Bifet, A.; Pechenizkiy, M.; Bouchachia, A. A survey on concept drift adaptation. \emph{ACM Computing Surveys}, v. 46, n. 4, p. 1--37, 2014. \url{https://doi.org/10.1145/2523813}
+\bibitem{tobler} Tobler, W. R. A computer movie simulating urban growth in the Detroit region. \emph{Economic Geography}, v. 46, p. 234--240, 1970. \url{https://doi.org/10.2307/143141}
+\bibitem{nadaraya} Nadaraya, E. A. On estimating regression. \emph{Theory of Probability and Its Applications}, v. 9, n. 1, p. 141--142, 1964. \url{https://doi.org/10.1137/1109020}
+\bibitem{goetschalckx} Goetschalckx, R.; Poupart, P.; Hoey, J. Continuous correlated Beta processes. In: \emph{Proceedings of the 22nd International Joint Conference on Artificial Intelligence}, p. 1269--1273, 2011. \url{https://www.ijcai.org/proceedings/2011/215}
+\bibitem{bda} Gelman, A.; Carlin, J. B.; Stern, H. S.; Dunson, D. B.; Vehtari, A.; Rubin, D. B. \emph{Bayesian Data Analysis}. 3. ed. Chapman and Hall/CRC, 2013. \url{https://doi.org/10.1201/b16018}
+\bibitem{chow} Chow, C. K. On optimum recognition error and reject tradeoff. \emph{IEEE Transactions on Information Theory}, v. 16, n. 1, p. 41--46, 1970. \url{https://doi.org/10.1109/TIT.1970.1054406}
+\bibitem{brier} Brier, G. W. Verification of forecasts expressed in terms of probability. \emph{Monthly Weather Review}, v. 78, n. 1, p. 1--3, 1950.
+\bibitem{heckman} Heckman, J. J. Sample selection bias as a specification error. \emph{Econometrica}, v. 47, n. 1, p. 153--161, 1979. \url{https://doi.org/10.2307/1912352}
+\end{thebibliography}
+\end{document}
