@@ -295,7 +295,7 @@ def montar_grafo(elementos, centro):
 
 # ---------- Cache ----------
 
-def _caminho_cache():
+def caminho_cache():
     return os.path.join(caminhos.pasta_sincronizacao(), "grafo_ruas.json")
 
 
@@ -303,7 +303,7 @@ def ler_cache(lat, lon):
     """O Grafo do cache, ou None se não há cache, se ele é de outra versão ou
     lugar, ou se está velho."""
     try:
-        dados = caminhos.carregar_json(_caminho_cache(), _ROTULO)
+        dados = caminhos.carregar_json(caminho_cache(), _ROTULO)
     except Exception:
         return None
     if not isinstance(dados, dict) or dados.get("versao") != VERSAO_CACHE:
@@ -320,8 +320,8 @@ def ler_cache(lat, lon):
 
 
 def salvar_cache(dados):
-    os.makedirs(os.path.dirname(_caminho_cache()), exist_ok=True)
-    caminhos.salvar_json(_caminho_cache(), dados, _ROTULO, compacto=True)
+    os.makedirs(os.path.dirname(caminho_cache()), exist_ok=True)
+    caminhos.salvar_json(caminho_cache(), dados, _ROTULO, compacto=True)
 
 
 # ---------- Consulta ----------
@@ -368,6 +368,23 @@ class Grafo:
         if melhor is None or distancia > RAIO_MAXIMO_ENCAIXE_M:
             return None, distancia
         return melhor, distancia
+
+    def tempos_desde(self, origem):
+        """Segundos de `origem` até cada vértice (infinito sem caminho). É o
+        Dijkstra: para muitos destinos, sai mais barato que um A* por destino."""
+        tempos = [math.inf] * len(self)
+        tempos[origem] = 0.0
+        fila = [(0.0, origem)]
+        while fila:
+            g, v = heapq.heappop(fila)
+            if g > tempos[v]:
+                continue
+            for i in range(self.inicio[v], self.inicio[v + 1]):
+                w, novo = self.destino[i], g + self.segundos[i]
+                if novo < tempos[w]:
+                    tempos[w] = novo
+                    heapq.heappush(fila, (novo, w))
+        return tempos
 
     def caminho(self, origem, destino):
         """(segundos, metros, [vértices]) do caminho mais rápido de origem até

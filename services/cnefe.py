@@ -432,6 +432,33 @@ def bairros_da_rua(id_rua):
     return sorted(saida.values(), key=lambda b: b["enderecos"], reverse=True)
 
 
+def _tudo(consulta):
+    if not _carregado():
+        return []
+    conexao = _conectar()
+    try:
+        return conexao.execute(consulta).fetchall()
+    finally:
+        conexao.close()
+
+
+def casas_por_bairro():
+    """{bairro: [(lat, lon)]} da cidade inteira. Pesado: fora da thread da
+    interface."""
+    saida = {}
+    for bairro, lat, lon in _tudo("SELECT bairro, lat, lon FROM casas WHERE bairro <> '' AND lat IS NOT NULL"):
+        saida.setdefault(bairro, []).append((lat, lon))
+    return saida
+
+
+def ruas_e_bairros():
+    """[(rua, bairro, menor número, maior número)], do trecho com mais
+    endereços para o com menos."""
+    return _tudo(
+        "SELECT r.nome, t.bairro, MIN(t.numero_min), MAX(t.numero_max) FROM trechos t JOIN ruas r ON r.id = t.rua "
+        "WHERE t.bairro <> '' GROUP BY r.id, t.bairro ORDER BY SUM(t.enderecos) DESC")
+
+
 def casa(id_rua, numero):
     """O endereço de um número: {"numero", "cep", "bairro", "latitude",
     "longitude", "exato", "condominio"}. Sem o número exato no cadastro, o

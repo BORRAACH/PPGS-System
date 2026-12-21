@@ -19,7 +19,7 @@ import re
 from datetime import datetime
 
 from services.enderecoFormatado import normalizar_endereco
-from services.rede import caminhos, relogio
+from services.rede import caminhos, localizacaoServidor, relogio
 
 _ROTULO = "taxasBairro"
 
@@ -78,6 +78,17 @@ def _salvar(dados: dict) -> bool:
     caminhos.salvar_json(_caminho_arquivo(), dados, _ROTULO)
     _cache = dados
     return True
+
+
+def com_cidade(bairro, cidade) -> str:
+    """O nome com que a taxa é guardada: "Centro", ou "Centro (Tremembé)" quando
+    o endereço é de outra cidade. Sem isto o Centro de lá trocaria a taxa do
+    daqui. É só um nome diferente: versões antigas do sistema o leem igual."""
+    bairro, cidade = _limpar(bairro, _TAMANHO_BAIRRO), _limpar(cidade, 60)
+    daqui = localizacaoServidor.carregar().get("cidade")
+    if not bairro or not cidade or not daqui or normalizar_endereco(cidade) == normalizar_endereco(daqui):
+        return bairro
+    return f"{bairro} ({cidade})"
 
 
 def taxa_do_bairro(bairro) -> str:
