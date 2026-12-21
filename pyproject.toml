@@ -11,5 +11,6 @@ dependencies = [
     "pywin32; sys_platform == 'win32'",
     "qtawesome",
     "segno",
+    "waitress>=3.0.2",
     "zeroconf",
 ]

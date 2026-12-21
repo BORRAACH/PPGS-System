@@ -59,6 +59,10 @@ _DEPENDENCIAS_PIP = [
     # comandaImagemService.qr_endereco_em_raster). Puro Python, sem outras
     # dependências. Melhor esforço: sem ela a comanda sai igual, só sem o QR.
     ("segno", ("segno",), None),
+    # O servidor HTTP do receptor dos pedidos do site (ver receptor/). Melhor
+    # esforço: só a máquina que recebe os pedidos precisa dele. A versão mínima é
+    # a que corrige a CVE-2024-49768.
+    ("waitress>=3.0.2", ("waitress",), None),
     # Criptografia da malha e do cadastro de clientes em disco (ver
     # services/rede/seguranca.py e services/cofreLocal.py). Diferente do resto
     # desta lista, esta NÃO é melhor esforço: sem ela a malha simplesmente não

@@ -73,6 +73,10 @@ dist-runtime/
 dist-release/
 dist-instalacao/
 
-# Endereço e token do ppgs_server (pedidos do site) — segredo, nunca versionar
-Config/servidor_web.json
+# Pedidos do site: a configuração do receptor tem a chave secreta da verificação
+# contra robôs, e a caixa tem dados de clientes — nunca versionar.
+Config/receptor.json
+Config/loja_site.json
 pedidos_web/
+# Sobra da época em que os pedidos vinham de um servidor (tem um token).
+Config/servidor_web.json
