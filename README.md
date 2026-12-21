@@ -203,6 +203,101 @@ manualmente a cada edição:
 python dev_watch.py
 ```
 
+## Pedidos e reservas pelo site
+
+O cliente monta o pedido, ou pede uma reserva de mesa, no celular (projeto
+PPGS-Site). Chega aqui, um atendente revisa, e a comanda sai na regra da
+modalidade dela. Nada imprime sozinho.
+
+```
+celular → Cloudflare → túnel → receptor (127.0.0.1) → pedidos_web/ → PPGS System
+```
+
+O **receptor** é um programa separado (`python -m receptor`), o único que
+conversa com a internet. O PPGS System o abre e o fecha junto com ele, e o reabre
+se cair. Ele não lê comandas, clientes nem caixa: só conhece o
+cardápio publicado e a pasta onde deixa o que chegou. Um defeito nele não abre o
+resto do sistema. Só a máquina que tem `Config/receptor.json` recebe:
+
+```json
+{
+  "origens": ["https://endereco-do-site"],
+  "turnstile": {"chaveSite": "...", "secreta": "..."}
+}
+```
+
+Com site público ele se recusa a abrir sem a verificação contra robôs. Para
+desenvolver, `{"origens": ["http://localhost:5173"]}` basta, e o receptor se abre
+à mão, com `python -m receptor`.
+
+- **Pedidos do site**: o que chegou, com os valores recalculados pelo cardápio
+  desta máquina. "Revisar" abre no Balcão ou na Entrega.
+- **Loja no site** (botão nessa tela, só na máquina que recebe): pausar,
+  WhatsApp, pedido mínimo, bairros em que nunca entregamos, cidades vizinhas,
+  horários, limites da reserva e o que acabou hoje. Vem tudo desligado. Cardápio, taxas por bairro, promoções e
+  combos são os que já existem no sistema.
+- **Reservas**: o atendente confirma pelo WhatsApp e escolhe a mesa. A agenda é
+  replicada para as outras máquinas, cifrada em disco.
+
+Com o sistema fechado ou o computador desligado, o site continua no ar com a
+última cópia do cardápio, mas não recebe pedidos, e a reserva segue só pelo
+WhatsApp. O que o site mandou é apagado
+depois de 30 dias.
+
+### Colocar no ar
+
+O domínio é `ppgs-pizza.app`, na Cloudflare. Escolha **um** PC da rede para receber: é
+ele que liga o site a esta malha. Os nomes de menu podem mudar.
+
+1. **Túnel.** No painel, em Networking > Tunnels, crie um túnel, escolha o sistema
+   do PC e rode nele, como administrador, o comando que aparece. O `cloudflared`
+   passa a abrir com o computador. O comando leva uma senha: não o guarde no
+   repositório nem o rode em outro PC, ou os pedidos se dividem entre os dois.
+2. **Endereço.** No túnel, em Routes > Add route > Published application, informe
+   `ppgs-pizza.app`, sem subdomínio nem caminho, e o serviço `http://127.0.0.1:8791`.
+   Em DNS, confira que o registro existe e está com o proxy ligado.
+3. **Verificação contra robôs.** Em Turnstile, crie um widget para esse endereço.
+4. **Receptor.** No PC, crie `Config/receptor.json` na pasta de dados (com o
+   instalador do Windows, `%LOCALAPPDATA%\PizzariaSistema`), com
+   `https://ppgs-pizza.app` em `origens` e as duas chaves do widget.
+   Reabra o PPGS System.
+5. **Site.** Siga "Publicar" no README do PPGS-Site.
+6. **Loja.** Em Pedidos do site > Loja no site, informe o WhatsApp e ligue os
+   pedidos e as reservas.
+
+Para conferir, abra `https://ppgs-pizza.app/api/loja`: aparece o
+cardápio, com `"recebendoPedidos": true` depois do passo 6. Se não aparecer, a tela
+Pedidos do site diz o que falta no receptor; se ela não reclamar de nada, o
+problema está no túnel.
+
+No Windows o `cloudflared` não se atualiza sozinho: de tempos em tempos, rode
+`cloudflared update` como administrador e reinicie o serviço.
+
+### Onde entregamos, e por quanto
+
+O cliente escreve rua, número e bairro (o CEP é opcional), e o site pergunta ao
+receptor. A resposta segue esta ordem:
+
+| Bairro | O site responde |
+|---|---|
+| marcado "nunca entregamos" | não entrega |
+| com taxa | entrega, com a taxa que o atendente digitou por último |
+| sem taxa, chance de 15% ou mais | o pedido entra com a **taxa a confirmar** |
+| sem taxa, chance menor que 15% | não entrega |
+
+Também fica a confirmar quando a rua não é daquele bairro, quando ninguém conhece
+o bairro, e quando um bairro com taxa vem sendo recusado.
+
+A chance é uma probabilidade, não um raio. Ela aprende com o tempo de carro até o
+bairro, as entregas feitas, os "nunca entregamos" e o botão **Não entregamos aí** da
+tela Pedidos do site. A equação está explicada em
+`services/probabilidadeEntrega.py`; quem junta os dados é `services/areaEntrega.py`.
+Para ver a chance de um bairro, procure por ele em **Loja no site**.
+
+A taxa de outra cidade é guardada como "Centro (Tremembé)" e não mexe na do Centro
+daqui. O tempo de carro depende do mapa de ruas e do cadastro do IBGE, que o sistema
+baixa sozinho; sem eles, todo bairro sem taxa fica a confirmar.
+
 ## Estrutura do projeto
 
 ```
@@ -210,9 +305,19 @@ Config/            Dependências (preConfig.py) e setup de impressora (Linux)
 controllers/       Ponte QML ↔ Python (Balcão, Entrega, Consulta)
 data/cardapio/     Catálogo de pizzas/lanches/bebidas/outros (JSON)
 docker/            Ambiente de teste da rede local com múltiplas instâncias
+equacoes/          Documentos (LaTeX e PDF) que explicam as equações do sistema
 pedidos/           Comandas salvas (.txt), geradas em tempo de execução
 qml/               Interface: componentes, páginas e o tema (qml/estilo/)
+receptor/          Recebe os pedidos do site (programa à parte)
 services/          Impressão (services/printer/) e rede local (services/rede/)
 architecture/      Notas de arquitetura (ex: protocolo da rede local)
 main.py            Ponto de entrada
 ```
+
+## Testes automáticos
+
+```bash
+python -m unittest
+```
+
+Cobrem o caminho dos pedidos e das reservas do site (receptor, validação, preços, revisão, comanda e agenda). Rodam numa pasta de dados temporária: não tocam nas comandas, no cardápio nem na impressora.
