@@ -25,6 +25,44 @@ Rectangle {
     // Balcao.qml, Pedido.qml, Entregarega.qml etc.), em vez de uma cor solta.
     color: Estilo.global.chrome
 
+    // Quantos esperam um atendente em cada tela: é o que garante que ninguém
+    // esqueça um pedido do site que chegou com outra tela aberta.
+    property var pendentes: ({})
+
+    function contarPendentes() {
+        sideBar.pendentes = {
+            "telaPedidosWeb": pedidosWebController.esperando(),
+            "telaReservas": reservasController.aguardando()
+        };
+    }
+
+    Component.onCompleted: contarPendentes()
+
+    Connections {
+        target: pedidosWebController
+
+        function onPedidosMudaram() {
+            sideBar.contarPendentes();
+        }
+    }
+
+    Connections {
+        target: reservasController
+
+        function onReservasMudaram() {
+            sideBar.contarPendentes();
+        }
+    }
+
+    // Abrir ou descartar um rascunho também muda a conta.
+    Connections {
+        target: sideBar.stackView
+
+        function onCurrentItemChanged() {
+            sideBar.contarPendentes();
+        }
+    }
+
     Usuarios.PopupSenhaDono {
         id: popupSenhaEstatistica
     }
@@ -107,6 +145,13 @@ Rectangle {
                 }
 
                 ListElement {
+                    icone: "fa6s.calendar-check"
+                    textoTooltip: "Reservas"
+                    pagina: "../pages/reservas/Reservas.qml"
+                    nomeTela: "telaReservas"
+                }
+
+                ListElement {
                     icone: "fa6s.map-location-dot"
                     textoTooltip: "Mapa"
                     pagina: "../pages/mapa/Maps.qml"
@@ -166,6 +211,9 @@ Rectangle {
                     delegate: Button {
                         id: btnNav
 
+                        readonly property int quantos: sideBar.pendentes[nomeTela] || 0
+
+                        Accessible.name: textoTooltip + (quantos > 0 ? ", " + quantos + " esperando" : "")
                         Layout.fillWidth: true
                         // Ícone (24) + padding.normal dos dois lados — mesma
                         // relação usada em Power.qml (icon.implicitHeight + padding.small * 2).
@@ -227,6 +275,28 @@ Rectangle {
                                 cor: Estilo.global.text
                                 tamanho: 22
                                 anchors.centerIn: parent
+                            }
+
+                            Rectangle {
+                                visible: btnNav.quantos > 0
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.horizontalCenterOffset: 13
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.verticalCenterOffset: -11
+                                width: Math.max(height, textoQuantos.implicitWidth + Estilo.global.padding.xs * 2)
+                                height: textoQuantos.implicitHeight
+                                radius: Estilo.global.radius.pill
+                                color: Estilo.action.danger.base
+
+                                Text {
+                                    id: textoQuantos
+
+                                    anchors.centerIn: parent
+                                    text: btnNav.quantos > 99 ? "99+" : btnNav.quantos
+                                    font.bold: true
+                                    font.pixelSize: Estilo.global.fontSize.xs
+                                    color: Estilo.action.danger.content
+                                }
                             }
 
                         }

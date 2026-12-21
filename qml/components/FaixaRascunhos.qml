@@ -227,6 +227,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         text: cardRascunho.modelData.cliente && cardRascunho.modelData.cliente.trim() !== ""
                             ? cardRascunho.modelData.cliente
                             : "Sem nome"

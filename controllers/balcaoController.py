@@ -61,6 +61,11 @@ class BalcaoController(QObject):
         cliente = "Teste" if teste else dados.get("cliente", "")
         usuario = "" if teste else str(dados.get("usuario", "") or "").strip()
         itens, desconto_combo, _ = combosService.desconto_combo(dados.get("itens", []), dados.get("comboEscolhido", ""))
+        # Só os pedidos do site trazem estes dois (ver Balcao.qml): quem vai
+        # retirar pode ter escrito "sem cebola", e o telefone é o único jeito de
+        # achar a pessoa. Sem eles a comanda sai como sempre saiu.
+        telefone = str(dados.get("telefone", "") or "").strip()
+        observacao_geral = str(dados.get("observacaoGeral", "") or "").strip()
         forma_pagamento = dados.get("formaPagamento", "")
         troco = dados.get("troco", "")
         status_pagamento = dados.get("statusPagamento", "NP")
@@ -103,7 +108,9 @@ class BalcaoController(QObject):
             # ainda —, e montar_linhas_por_ordem pula a chave sem conteúdo, de
             # modo que a comanda sai exatamente como saía antes.
             "usuario": [f"Usuário: {estilo.formatar_campo(usuario, 'usuario')}"] if usuario else None,
+            "telefone": [f"Telefone: {estilo.formatar_campo(telefone, 'telefone')}"] if telefone else None,
             "itens": texto.formatar_tabela(grupos),
+            "observacao_entrega": [f"Observação: {estilo.formatar_campo(observacao_geral, 'observacao_entrega')}"] if observacao_geral else None,
             "forma_pagamento": [f"Forma de pagamento: {estilo.formatar_campo(forma_pagamento, 'forma_pagamento')}"] if forma_pagamento else None,
             "troco_para": [f"Troco para: {estilo.formatar_campo(troco, 'troco_para')}"] if dinheiro_com_troco else None,
             "status": [f"Status: {estilo.formatar_campo(status_pagamento, 'status')}"],

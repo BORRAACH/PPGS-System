@@ -55,6 +55,9 @@ Page {
     // lá como rede de segurança até a mesa ser salva (ver salvarMesaAtual) —
     // sair do Salão sem salvar não perde o pedido.
     property string rascunhoOrigemId: ""
+    // Mesa de uma reserva cujos clientes chegaram (ver Reservas.qml); 0 nos
+    // outros caminhos.
+    property int mesaNumeroInicial: 0
 
     function mostrarNotificacao(mensagem, sucesso) {
         filaNotificacoes.notificar(mensagem, sucesso);
@@ -249,8 +252,15 @@ Page {
             var rascunhoOrigem = telaSalao.rascunhoOrigemId;
             telaSalao.aplicarLancamentoRapido(telaSalao.mesaInicialId, telaSalao.itensLancamento);
             telaSalao.rascunhoOrigemId = rascunhoOrigem;
-            if (telaSalao.clienteInicial !== "" && stackViewLocal.currentItem)
-                stackViewLocal.currentItem.inputNomeCliente.text = telaSalao.clienteInicial;
+            var formulario = stackViewLocal.currentItem;
+            // Numa mesa que já estava aberta o nome que está lá continua.
+            if (telaSalao.clienteInicial !== "" && formulario && formulario.inputNomeCliente.text === "")
+                formulario.inputNomeCliente.text = telaSalao.clienteInicial;
+            if (telaSalao.mesaNumeroInicial > 0 && formulario) {
+                formulario.inputMesa.value = telaSalao.mesaNumeroInicial;
+                if (telaSalao.mesaInicialId !== "")
+                    telaSalao.mostrarNotificacao("A mesa " + telaSalao.mesaNumeroInicial + " já estava aberta. Confira se é a mesma reserva.", true);
+            }
         }
     }
 
@@ -458,6 +468,7 @@ Page {
             readonly property int larguraBotaoAcao: Math.max(140, Math.min(200, Math.floor((larguraFormulario - Estilo.global.spacing.xl * 2) / 3)))
 
             property alias inputNomeCliente: inputNomeCliente
+            property alias inputMesa: inputMesa
 
             function coletarDadosMesa() {
                 var itens = [];
@@ -591,6 +602,8 @@ Page {
                 // O pedido que veio de Balcão/Entrega virou mesa: o rascunho
                 // de lá cumpriu o papel dele.
                 if (telaSalao.rascunhoOrigemId !== "") {
+                    // Se veio do site, é agora que o pedido sai da lista de lá.
+                    pedidosWebController.concluirRascunho(telaSalao.rascunhoOrigemId);
                     rascunhosController.excluirRascunho(telaSalao.rascunhoOrigemId);
                     telaSalao.rascunhoOrigemId = "";
                 }

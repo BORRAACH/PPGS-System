@@ -34,18 +34,19 @@ class TaxasBairroController(QObject):
         if taxasBairro.aplicar_remoto(chave, payload):
             self.taxasAtualizadas.emit()
 
-    @pyqtSlot(str, result=str)
+    @pyqtSlot(str, str, result=str)
     @protegido("")
-    def taxaDoBairro(self, bairro):
-        """"R$ 8,00" quando o bairro tem taxa guardada; "" caso contrário."""
-        return taxasBairro.taxa_do_bairro(bairro)
+    def taxaDoBairro(self, bairro, cidade):
+        """"R$ 8,00" quando o bairro tem taxa guardada; "" caso contrário.
+        `cidade` vazia é a da pizzaria."""
+        return taxasBairro.taxa_do_bairro(taxasBairro.com_cidade(bairro, cidade))
 
-    @pyqtSlot(str, str, result=bool)
+    @pyqtSlot(str, str, str, result=bool)
     @protegido(False)
-    def salvarTaxa(self, bairro, taxa):
+    def salvarTaxa(self, bairro, cidade, taxa):
         """Guarda e publica a taxa do bairro. False quando não havia o que
         guardar (bairro ou taxa vazios, ou a taxa já era essa)."""
-        resultado = taxasBairro.definir(bairro, taxa)
+        resultado = taxasBairro.definir(taxasBairro.com_cidade(bairro, cidade), taxa)
         if resultado is None:
             return False
         chave, registro = resultado

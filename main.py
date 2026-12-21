@@ -58,6 +58,7 @@ try:
     from controllers.rascunhosController import RascunhosController
     from controllers.clientesController import ClientesController
     from controllers.taxasBairroController import TaxasBairroController
+    from controllers.reservasController import ReservasController
     from controllers.temaController import TemaController
     from controllers.rotasController import RotasController
     from controllers.validacaoEnderecoController import ValidacaoEnderecoController
@@ -273,6 +274,8 @@ if __name__ == "__main__":
     engine.rootContext().setContextProperty("clientesController", clientesController)
     taxasBairroController = TaxasBairroController()
     engine.rootContext().setContextProperty("taxasBairroController", taxasBairroController)
+    reservasController = ReservasController()
+    engine.rootContext().setContextProperty("reservasController", reservasController)
     # Tema visual desta máquina (Configurações > Aparência). Precisa existir
     # antes do engine.load(): o Estilo.qml o lê ao nascer.
     temaController = TemaController()
@@ -300,7 +303,8 @@ if __name__ == "__main__":
     rede.pedidoRecebido.connect(consultaController.aplicarPedidoRemoto)
     rede.pedidoRemovidoRemoto.connect(consultaController.removerPedidoRemoto)
     engine.rootContext().setContextProperty("redeController", rede)
-    # Pedidos feitos no site, buscados do ppgs_server (ver services/pedidosWebService.py).
+    # Pedidos feitos no site, que o receptor deixa em pedidos_web/ (ver
+    # services/pedidosWebService.py).
     engine.rootContext().setContextProperty("pedidosWebController", pedidos_web)
     engine.rootContext().setContextProperty("statusController", status)
     # Sugestões de rua/bairro da Entrega, direto do Photon e do índice de ruas
@@ -350,8 +354,8 @@ if __name__ == "__main__":
     # QFontDatabase + qtawesome que a janela não precisa para aparecer.
     QTimer.singleShot(0, comandaImagemService.aquecer_familias)
     QTimer.singleShot(0, _iniciar_rede)
-    # Sem Config/servidor_web.json (ou PPGS_WEB_*) isto não faz nada.
-    QTimer.singleShot(0, pedidos_web.iniciar)
+    # Sem Config/receptor.json isto não faz nada.
+    QTimer.singleShot(0, lambda: pedidos_web.iniciar(reservasController))
     app.aboutToQuit.connect(pedidos_web.encerrar)
     # Sem localização da pizzaria conhecida, a máquina que a define a detecta
     # pela internet — uma chamada só, e nunca por cima de uma já definida.

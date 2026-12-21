@@ -155,6 +155,11 @@ def salvar(registro):
         # comanda nova e deixaria a antiga para trás, duplicando a venda.
         "arquivoOriginal": registro.get("arquivoOriginal", ""),
         "manterBaixaAoSalvar": bool(registro.get("manterBaixaAoSalvar", False)),
+        # Código do pedido do site que este rascunho está revisando (ver
+        # services/pedidosWebService.py), "" nos demais. Preservado do arquivo
+        # anterior, como "criadoEm": os formulários não sabem que ele existe, e
+        # o autosave o apagaria.
+        "pedidoSite": str(registro.get("pedidoSite") or anterior.get("pedidoSite") or ""),
         "criadoEm": anterior.get("criadoEm", agora_preciso),
         "atualizadoEm": agora,
     }

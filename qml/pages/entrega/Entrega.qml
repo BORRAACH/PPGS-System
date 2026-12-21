@@ -938,6 +938,8 @@ Page {
                 // (_imprimirAutorizado e _lancarAutorizado) — sair da tela não
                 // passa por aqui, e por isso não descarta nada.
                 if (telaEntrega.rascunhoId !== "") {
+                    // Se veio do site, é agora que o pedido sai da lista de lá.
+                    pedidosWebController.concluirRascunho(telaEntrega.rascunhoId);
                     rascunhosController.excluirRascunho(telaEntrega.rascunhoId);
                     telaEntrega.rascunhoId = "";
                 }
@@ -982,7 +984,7 @@ Page {
                 var atual = camposPagamento.taxaEntrega;
                 if (atual !== "" && atual !== telaEntrega._taxaAutomatica)
                     return;
-                var taxa = taxasBairroController.taxaDoBairro(validadorEndereco.bairro);
+                var taxa = taxasBairroController.taxaDoBairro(validadorEndereco.bairro, validadorEndereco.cidade);
                 if (taxa === atual)
                     return;
                 camposPagamento.taxaEntrega = taxa;
@@ -993,7 +995,7 @@ Page {
             function guardarTaxaDoBairro(valor) {
                 if (valor === "" || validadorEndereco.bairro === "")
                     return;
-                if (taxasBairroController.salvarTaxa(validadorEndereco.bairro, valor))
+                if (taxasBairroController.salvarTaxa(validadorEndereco.bairro, validadorEndereco.cidade, valor))
                     telaEntrega._taxaAutomatica = valor;
             }
 
@@ -1233,6 +1235,7 @@ Page {
                         // "Confirmar" até o atendente conferir e corrigir.
                         confirmacaoAutomatica: false
                         onBairroChanged: conteudoEntrega.aplicarTaxaDoBairro()
+                        onCidadeChanged: conteudoEntrega.aplicarTaxaDoBairro()
 
                         // Comanda reaberta pela Consulta. O rascunho e o
                         // autofill por telefone chamam preencher() direto.

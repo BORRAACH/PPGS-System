@@ -155,6 +155,19 @@ ApplicationWindow {
     StatusInicio {
     }
 
+    // Um pedido ou uma reserva do site pode chegar com qualquer tela aberta.
+    FilaNotificacoes {
+        id: avisosDoSite
+    }
+
+    Connections {
+        target: pedidosWebController
+
+        function onChegou(aviso) {
+            avisosDoSite.notificar(aviso, true);
+        }
+    }
+
     // Qt.ApplicationShortcut, e não o contexto padrão (janela): sem isso o
     // atalho não dispara quando o foco está dentro de um popup modal — que é
     // exatamente onde o atendente está ao montar um pedido pelo popup de

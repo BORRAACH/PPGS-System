@@ -67,6 +67,8 @@ function abrir(pilhaPrincipal, nomeArquivo, manterBaixa) {
     } else {
         pilhaPrincipal.push(raizProjeto + "qml/pages/balcao/Balcao.qml", {
             "clienteNome": dados.cliente,
+            "telefoneInicial": dados.telefone,
+            "observacaoInicial": dados.observacaoGeral,
             "formaPagamentoInicial": dados.formaPagamento,
             "trocoInicial": dados.troco,
             "statusPagamentoInicial": dados.statusPagamento,

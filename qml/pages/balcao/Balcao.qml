@@ -31,6 +31,12 @@ Page {
     property string formaPagamentoInicial: ""
     property string trocoInicial: ""
     property string statusPagamentoInicial: ""
+    // Telefone e observação só aparecem (e só vão para a comanda) num pedido do
+    // site, ou ao reabrir uma comanda que os tenha: no balcão a pessoa está na
+    // frente do atendente.
+    property string telefoneInicial: ""
+    property string observacaoInicial: ""
+    property bool mostrarContato: telaBalcao.telefoneInicial !== "" || telaBalcao.observacaoInicial !== ""
     // Nome do arquivo da comanda original quando esta tela foi aberta pela
     // Consulta para editar uma comanda existente ("" = comanda nova). Ao
     // imprimir com sucesso, o arquivo antigo é apagado para não duplicar.
@@ -669,8 +675,11 @@ Page {
                         "adicionais": JSON.parse(item.adicionais || "[]")
                     });
                 }
+                var contato = telaBalcao.mostrarContato;
                 return {
                     "cliente": inputNomeCliente.text,
+                    "telefone": contato ? inputTelefone.text : "",
+                    "observacaoGeral": contato ? inputObservacao.text : "",
                     "itens": itens,
                     "formaPagamento": camposPagamento.formaPagamento,
                     "troco": camposPagamento.formaPagamento === "Dinheiro" ? camposPagamento.troco : "",
@@ -700,8 +709,12 @@ Page {
             function estadoDoRascunho() {
                 var dados = coletarDadosPedido();
                 var guardados = telaBalcao.camposEntregaGuardados;
-                for (var campo in guardados)
+                for (var campo in guardados) {
+                    // O que está à vista no formulário vale mais que o guardado.
+                    if (telaBalcao.mostrarContato && (campo === "telefone" || campo === "observacaoGeral"))
+                        continue;
                     dados[campo] = guardados[campo];
+                }
 
                 return {
                     "dados": dados,
@@ -763,6 +776,9 @@ Page {
                 };
 
                 inputNomeCliente.text = dados.cliente || "";
+                telaBalcao.mostrarContato = (rascunho.pedidoSite || "") !== "";
+                inputTelefone.text = telaBalcao.mostrarContato ? (dados.telefone || "") : "";
+                inputObservacao.text = telaBalcao.mostrarContato ? (dados.observacaoGeral || "") : "";
 
                 modeloPedidos.clear();
                 var itens = dados.itens || [];
@@ -906,6 +922,8 @@ Page {
                 // (_imprimirAutorizado e _lancarAutorizado) — sair da tela não
                 // passa por aqui, e por isso não descarta nada.
                 if (telaBalcao.rascunhoId !== "") {
+                    // Se veio do site, é agora que o pedido sai da lista de lá.
+                    pedidosWebController.concluirRascunho(telaBalcao.rascunhoId);
                     rascunhosController.excluirRascunho(telaBalcao.rascunhoId);
                     telaBalcao.rascunhoId = "";
                 }
@@ -941,6 +959,9 @@ Page {
                 telaBalcao.manterBaixaAoSalvar = false;
                 telaBalcao.camposEntregaGuardados = ({});
                 inputNomeCliente.text = "";
+                inputTelefone.text = "";
+                inputObservacao.text = "";
+                telaBalcao.mostrarContato = false;
                 modeloPedidos.clear();
                 modeloPedidos.append({
                     "pedido": "",
@@ -1079,6 +1100,72 @@ Page {
 
                             }
 
+                        }
+
+                        // Contato e observação de um pedido do site (ver mostrarContato).
+                        Row {
+                            id: linhaContato
+
+                            readonly property real larguraObservacao: conteudoBalcao.larguraFormulario - inputTelefone.width - spacing
+
+                            visible: telaBalcao.mostrarContato
+                            spacing: Estilo.global.spacing.md
+
+                            Column {
+                                spacing: 4
+
+                                Text {
+                                    text: "Telefone"
+                                    font.pixelSize: Estilo.global.fontSize.sm
+                                    font.bold: true
+                                    color: Estilo.global.textSecondary
+                                }
+
+                                TextField {
+                                    id: inputTelefone
+
+                                    Accessible.name: "Telefone"
+                                    color: Estilo.global.textInput
+                                    width: 170
+                                    padding: 10
+                                    text: telaBalcao.telefoneInicial
+
+                                    background: Rectangle {
+                                        radius: Estilo.global.radius.pill
+                                        color: Estilo.global.inputBackground
+                                        border.color: parent.activeFocus ? Estilo.action.confirm.base : Estilo.global.border
+                                        border.width: Estilo.global.borderWidth.hairline
+                                    }
+                                }
+                            }
+
+                            Column {
+                                spacing: 4
+
+                                Text {
+                                    text: "Observação do pedido"
+                                    font.pixelSize: Estilo.global.fontSize.sm
+                                    font.bold: true
+                                    color: Estilo.global.textSecondary
+                                }
+
+                                TextField {
+                                    id: inputObservacao
+
+                                    Accessible.name: "Observação do pedido"
+                                    color: Estilo.global.textInput
+                                    width: linhaContato.larguraObservacao
+                                    padding: 10
+                                    text: telaBalcao.observacaoInicial
+
+                                    background: Rectangle {
+                                        radius: Estilo.global.radius.pill
+                                        color: Estilo.global.inputBackground
+                                        border.color: parent.activeFocus ? Estilo.action.confirm.base : Estilo.global.border
+                                        border.width: Estilo.global.borderWidth.hairline
+                                    }
+                                }
+                            }
                         }
 
                         // --- CABEÇALHO DA LISTA DE PEDIDOS (rótulo das colunas, uma vez só —
