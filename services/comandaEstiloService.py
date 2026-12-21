@@ -40,6 +40,7 @@ import hashlib
 import json
 import math
 import os
+import re
 
 from Config import caminhos as _caminhos
 
@@ -149,7 +150,7 @@ MARCA_ENDERECO_QR = _GS + "~E"
 
 def linha_endereco_qr(endereco_completo):
     """A linha interna do QR para `endereco_completo`, ou "" sem endereço."""
-    endereco = " ".join(str(endereco_completo or "").split())
+    endereco = " ".join(sem_controles(str(endereco_completo or "")).split())
     return f"{MARCA_ENDERECO_QR}{endereco}" if endereco else ""
 
 
@@ -885,6 +886,15 @@ def _salvar():
 _config = _carregar()
 
 
+# Os caracteres de controle (C0, DEL e C1), onde moram os comandos da impressora.
+_CONTROLES = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
+
+def sem_controles(texto):
+    """`texto` com cada caractere de controle trocado por um espaço."""
+    return _CONTROLES.sub(" ", texto)
+
+
 def formatar_campo(texto, campo):
     """Envolve `texto` com os comandos ESC/POS ligados/desligados conforme a
     configuração atual de `campo`. Ordem fixa de aninhamento (fundo preto >
@@ -896,7 +906,13 @@ def formatar_campo(texto, campo):
 def formatar_com_atributos(texto, atributos):
     """O mesmo embrulho de formatar_campo, com os atributos passados direto —
     para texto de estilo FIXO, que não tem campo na tela de Configurações (o
-    título da modalidade, ver comandaTextoService.linhas_modalidade)."""
+    título da modalidade, ver comandaTextoService.linhas_modalidade).
+
+    O texto perde os caracteres de controle ANTES de ganhar os comandos: só
+    este módulo pode escrever ESC/GS numa comanda. Um nome de cliente com
+    "GS V" dentro cortaria o papel, e com uma quebra de linha escreveria uma
+    linha falsa no cupom."""
+    texto = sem_controles(texto)
     prefixo = ""
     sufixo = ""
 
